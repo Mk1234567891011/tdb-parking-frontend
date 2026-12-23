@@ -1,0 +1,79 @@
+export type VehicleCategory = 'two-wheeler' | 'car' | 'suv' | 'bus' | 'heavy'
+
+export interface RouteNavItem {
+  label: string
+  to: string
+}
+
+export interface ParkingGround {
+  id: string
+  name: string
+  location: string
+  distanceFromTempleKm: number
+  supportedCategories: VehicleCategory[]
+  totalCapacity: number
+  amenities: string[]
+  isActive: boolean
+}
+
+export type ParkingWindowStatus = 'available' | 'full' | 'started' | 'closed'
+
+export interface ParkingWindow {
+  id: string
+  groundId: string
+  /** ISO calendar date in YYYY-MM-DD */
+  date: string
+  label: string
+  /** ISO 8601 timestamp */
+  startTime: string
+  /** ISO 8601 timestamp */
+  endTime: string
+  totalCapacity: number
+  bookedCount: number
+  availableSlots: number
+  feeInr: number
+  status: ParkingWindowStatus
+}
+
+export type BookingStatus = 'confirmed' | 'cancelled'
+
+export interface Booking {
+  id: string
+  referenceCode: string
+  groundId: string
+  windowId: string
+  pilgrimName: string
+  phoneNumber: string
+  spacesCount: number
+  vehicleNumbers: string[]
+  vehicleCategory: VehicleCategory
+  feeInr: number
+  status: BookingStatus
+  createdAt: string
+  cancelledAt?: string
+}
+
+export interface GetWindowsParams {
+  groundId?: string
+  date?: string
+}
+
+export interface CreateBookingInput {
+  groundId: string
+  windowId: string
+  pilgrimName: string
+  phoneNumber: string
+  vehicleNumbers: string[]
+  vehicleCategory: VehicleCategory
+}
+
+export interface MockApiConfig {
+  minLatencyMs: number
+  maxLatencyMs: number
+  /** Probability in [0, 1] of simulating a transient failure */
+  failureRate: number
+  /** Clock provider for deterministic time-based tests */
+  now: () => number
+  /** Random provider in [0, 1) for deterministic latency/failure tests */
+  random: () => number
+}
