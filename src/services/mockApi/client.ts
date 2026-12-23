@@ -1,5 +1,6 @@
 import type {
   Booking,
+  BookingDetails,
   CreateBookingInput,
   GetWindowsParams,
   MockApiConfig,
@@ -392,6 +393,56 @@ export async function getBookings(): Promise<Booking[]> {
   return Array.from(state.bookings.values()).map(cloneBooking)
 }
 
+function normalizePhoneDigits(phone: string): string {
+  return phone.replace(/\D/g, '')
+}
+
+/**
+ * Retrieve bookings matching a pilgrim's phone number, enriched with ground and window details.
+ */
+export async function getBookingsByPhone(
+  phoneNumber: string,
+): Promise<BookingDetails[]> {
+  const digits = normalizePhoneDigits(phoneNumber)
+  if (digits.length < 10 || digits.length > 15) {
+    throw new ParkingApiError(
+      'VALIDATION_ERROR',
+      'Enter a valid 10 to 15 digit phone number to search bookings.',
+      400,
+    )
+  }
+
+  await simulateNetwork()
+
+  const nowMs = currentConfig.now()
+  const matches: BookingDetails[] = []
+
+  for (const booking of state.bookings.values()) {
+    if (normalizePhoneDigits(booking.phoneNumber) !== digits) {
+      continue
+    }
+
+    const ground = state.grounds.get(booking.groundId)
+    const win = state.windows.get(booking.windowId)
+    const windowStartTime = win?.startTime ?? booking.createdAt
+    const windowEndTime = win?.endTime ?? booking.createdAt
+
+    matches.push({
+      ...cloneBooking(booking),
+      groundName: ground?.name ?? booking.groundId,
+      groundLocation: ground?.location ?? '',
+      windowDate: win?.date ?? '',
+      windowLabel: win?.label ?? '',
+      windowStartTime,
+      windowEndTime,
+      isWindowStarted: nowMs >= Date.parse(windowStartTime),
+    })
+  }
+
+  matches.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  return matches
+}
+
 /**
  * 4. Retrieve a booking by its internal ID or pilgrim reference code.
  */
@@ -454,6 +505,14 @@ export async function cancelBooking(bookingId: string): Promise<Booking> {
 
     const window = state.windows.get(existing.windowId)
     const nowMs = currentConfig.now()
+
+    if (window && nowMs >= Date.parse(window.startTime)) {
+      throw new ParkingApiError(
+        'WINDOW_ALREADY_STARTED',
+        'Cannot cancel a booking because the parking window has already started.',
+        409,
+      )
+    }
 
     if (window) {
       window.bookedCount = Math.max(0, window.bookedCount - existing.spacesCount)

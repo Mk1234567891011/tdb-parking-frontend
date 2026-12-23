@@ -2,7 +2,8 @@ import { NavLink } from 'react-router-dom'
 import type { RouteNavItem } from '@/types/parking'
 
 const NAV_ITEMS: RouteNavItem[] = [
-  { label: 'Home', to: '/' },
+  { label: 'Book Parking', to: '/' },
+  { label: 'My Bookings', to: '/bookings' },
 ]
 
 export function Header() {

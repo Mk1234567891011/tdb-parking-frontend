@@ -53,6 +53,16 @@ export interface Booking {
   cancelledAt?: string
 }
 
+export interface BookingDetails extends Booking {
+  groundName: string
+  groundLocation: string
+  windowDate: string
+  windowLabel: string
+  windowStartTime: string
+  windowEndTime: string
+  isWindowStarted: boolean
+}
+
 export interface GetWindowsParams {
   groundId?: string
   date?: string
