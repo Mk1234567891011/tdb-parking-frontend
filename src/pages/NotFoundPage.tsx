@@ -10,7 +10,7 @@ export function NotFoundPage() {
       <PageHeader title={t.notFound.title} subtitle={t.notFound.subtitle} />
       <Link
         to="/"
-        className="inline-flex items-center rounded-lg bg-tdb-maroon px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-tdb-maroon-dark"
+        className="inline-flex items-center rounded-lg bg-tdb-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-tdb-primary-dark"
       >
         {t.notFound.returnHome}
       </Link>

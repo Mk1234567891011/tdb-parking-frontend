@@ -7,10 +7,14 @@ export function MainLayout() {
   const { t } = useI18n()
 
   return (
-    <div className="flex min-h-screen flex-col bg-tdb-cream text-stone-900">
+    <div className="relative flex min-h-screen flex-col text-tdb-ink">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 -z-10 bg-[url('/images/devaswom-hero.jpg')] bg-cover bg-center opacity-[0.045] print:hidden"
+      />
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-tdb-maroon focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-tdb-primary focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
       >
         {t.skipToMain}
       </a>
@@ -18,7 +22,7 @@ export function MainLayout() {
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 outline-none sm:px-6"
+        className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 outline-none sm:px-6 sm:py-8"
       >
         <Outlet />
       </main>

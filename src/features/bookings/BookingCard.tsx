@@ -24,7 +24,7 @@ export function BookingCard({
   return (
     <article
       aria-label={`Booking ${booking.referenceCode}`}
-      className="rounded-xl border border-stone-200 bg-white p-5 shadow-xs"
+      className="animate-fade-in-up rounded-xl border border-stone-200 bg-white/95 p-5 shadow-xs transition-shadow hover:shadow-sm"
     >
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-stone-200 pb-3">
         <div>

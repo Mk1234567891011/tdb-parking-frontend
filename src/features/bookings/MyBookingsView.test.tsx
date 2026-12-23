@@ -121,6 +121,11 @@ describe('P4 – My Bookings and Cancellation', () => {
     })
     await user.click(within(card).getByRole('button', { name: 'Cancel Booking' }))
 
+    const dialog = screen.getByRole('dialog')
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Confirm Cancellation' }),
+    )
+
     expect(card).toHaveTextContent('Cancelled')
     expect(
       within(card).queryByRole('button', { name: 'Cancel Booking' }),
@@ -223,6 +228,11 @@ describe('P4 – My Bookings and Cancellation', () => {
       within(card).getByRole('button', { name: 'Cancel Booking' }),
     )
 
+    const dialog = screen.getByRole('dialog')
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Confirm Cancellation' }),
+    )
+
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent(/Temporary network error/i)
 
@@ -231,5 +241,64 @@ describe('P4 – My Bookings and Cancellation', () => {
     expect(
       within(card).getByRole('button', { name: 'Cancel Booking' }),
     ).toBeEnabled()
+  })
+
+  it('filters loaded bookings by status (All, Confirmed, Cancelled)', async () => {
+    const user = userEvent.setup()
+
+    const pampaWindows = await getParkingWindows({
+      groundId: 'pampa-hilltop',
+      date: '2026-12-25',
+    })
+    const targetWindow = pampaWindows.find((w) => w.availableSlots === 10)
+    expect(targetWindow).toBeDefined()
+    if (!targetWindow) return
+
+    const first = await createBooking({
+      groundId: 'pampa-hilltop',
+      windowId: targetWindow.id,
+      pilgrimName: 'Anand Nair',
+      phoneNumber: '9876511111',
+      vehicleNumbers: ['KL01AA1111'],
+      vehicleCategory: 'car',
+    })
+    const second = await createBooking({
+      groundId: 'pampa-hilltop',
+      windowId: targetWindow.id,
+      pilgrimName: 'Anand Nair',
+      phoneNumber: '9876511111',
+      vehicleNumbers: ['KL01AA2222'],
+      vehicleCategory: 'car',
+    })
+    await cancelBooking(first.id)
+
+    render(<MyBookingsView />)
+
+    await user.type(
+      screen.getByLabelText('Pilgrim Phone Number'),
+      '9876511111',
+    )
+    await user.click(screen.getByRole('button', { name: 'Search Bookings' }))
+
+    await screen.findByRole('article', { name: `Booking ${first.referenceCode}` })
+    expect(
+      screen.getByRole('article', { name: `Booking ${second.referenceCode}` }),
+    ).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Confirmed' }))
+    expect(
+      screen.queryByRole('article', { name: `Booking ${first.referenceCode}` }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('article', { name: `Booking ${second.referenceCode}` }),
+    ).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Cancelled' }))
+    expect(
+      screen.getByRole('article', { name: `Booking ${first.referenceCode}` }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('article', { name: `Booking ${second.referenceCode}` }),
+    ).not.toBeInTheDocument()
   })
 })

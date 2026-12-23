@@ -178,7 +178,7 @@ export function BookingForm({
         void handleSubmit(e)
       }}
       noValidate
-      className="space-y-5 rounded-xl border border-stone-200 bg-white p-5 shadow-xs sm:p-6"
+      className="animate-fade-in-up space-y-5 rounded-xl border border-stone-200 bg-white/95 p-5 shadow-sm sm:p-6"
     >
       <div className="rounded-lg border border-stone-200 bg-stone-50 p-3.5 text-xs text-stone-700">
         <p className="font-semibold text-stone-900">
@@ -220,7 +220,7 @@ export function BookingForm({
               errors.pilgrimName ? 'pilgrim-name-error' : undefined
             }
             placeholder={t.bookingFlow.pilgrimNamePlaceholder}
-            className="mt-1.5 block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 shadow-xs focus:border-tdb-maroon focus:outline-none focus:ring-2 focus:ring-tdb-maroon/20"
+            className="mt-1.5 block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 shadow-xs focus:border-tdb-primary focus:outline-none focus:ring-2 focus:ring-tdb-primary/20"
           />
           {errors.pilgrimName ? (
             <p
@@ -252,7 +252,7 @@ export function BookingForm({
               errors.phoneNumber ? 'phone-number-error' : undefined
             }
             placeholder={t.bookingFlow.phoneNumberPlaceholder}
-            className="mt-1.5 block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 shadow-xs focus:border-tdb-maroon focus:outline-none focus:ring-2 focus:ring-tdb-maroon/20"
+            className="mt-1.5 block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 shadow-xs focus:border-tdb-primary focus:outline-none focus:ring-2 focus:ring-tdb-primary/20"
           />
           {errors.phoneNumber ? (
             <p
@@ -279,7 +279,7 @@ export function BookingForm({
             onChange={(e) =>
               setVehicleCategory(e.target.value as VehicleCategory)
             }
-            className="mt-1.5 block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 shadow-xs focus:border-tdb-maroon focus:outline-none focus:ring-2 focus:ring-tdb-maroon/20"
+            className="mt-1.5 block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 shadow-xs focus:border-tdb-primary focus:outline-none focus:ring-2 focus:ring-tdb-primary/20"
           >
             {ground.supportedCategories.map((cat) => (
               <option key={cat} value={cat}>
@@ -296,19 +296,43 @@ export function BookingForm({
           >
             {t.bookingFlow.spacesCount}
           </label>
-          <input
-            id="spaces-count"
-            name="spacesCount"
-            type="number"
-            min={1}
-            value={spacesInput}
-            onChange={(e) => handleSpacesChange(e.target.value)}
-            aria-invalid={Boolean(errors.spacesCount)}
-            aria-describedby={
-              errors.spacesCount ? 'spaces-count-error' : undefined
-            }
-            className="mt-1.5 block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 shadow-xs focus:border-tdb-maroon focus:outline-none focus:ring-2 focus:ring-tdb-maroon/20"
-          />
+          <div className="mt-1.5 flex items-center gap-2">
+            <button
+              type="button"
+              aria-label={t.bookingFlow.decreaseSpaces}
+              disabled={validSpacesCount <= 1}
+              onClick={() =>
+                handleSpacesChange(String(Math.max(1, validSpacesCount - 1)))
+              }
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-stone-300 bg-white text-base font-bold text-tdb-ink transition-colors hover:bg-tdb-sage/50 disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              &minus;
+            </button>
+            <input
+              id="spaces-count"
+              name="spacesCount"
+              type="number"
+              min={1}
+              value={spacesInput}
+              onChange={(e) => handleSpacesChange(e.target.value)}
+              aria-invalid={Boolean(errors.spacesCount)}
+              aria-describedby={
+                errors.spacesCount ? 'spaces-count-error' : undefined
+              }
+              className="block h-10 w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-center text-sm font-semibold tabular-nums text-stone-900 shadow-xs focus:border-tdb-primary focus:outline-none focus:ring-2 focus:ring-tdb-primary/20"
+            />
+            <button
+              type="button"
+              aria-label={t.bookingFlow.increaseSpaces}
+              disabled={validSpacesCount >= selectedWindow.availableSlots}
+              onClick={() =>
+                handleSpacesChange(String(Math.max(1, validSpacesCount + 1)))
+              }
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-stone-300 bg-white text-base font-bold text-tdb-ink transition-colors hover:bg-tdb-sage/50 disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              +
+            </button>
+          </div>
           {errors.spacesCount ? (
             <p
               id="spaces-count-error"
@@ -351,7 +375,7 @@ export function BookingForm({
                   aria-invalid={Boolean(fieldError)}
                   aria-describedby={fieldError ? errorId : undefined}
                   placeholder={t.bookingFlow.vehicleRegPlaceholder}
-                  className="mt-1 block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm uppercase text-stone-900 shadow-xs focus:border-tdb-maroon focus:outline-none focus:ring-2 focus:ring-tdb-maroon/20"
+                  className="mt-1 block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm uppercase text-stone-900 shadow-xs focus:border-tdb-primary focus:outline-none focus:ring-2 focus:ring-tdb-primary/20"
                 />
                 {fieldError ? (
                   <p
@@ -368,10 +392,10 @@ export function BookingForm({
         </div>
       </fieldset>
 
-      <div className="flex flex-col items-start justify-between gap-3 border-t border-stone-200 pt-4 sm:flex-row sm:items-center">
-        <p className="text-sm text-stone-700">
+      <div className="flex flex-col items-start justify-between gap-3 rounded-xl border border-tdb-sage bg-tdb-sage/40 p-4 sm:flex-row sm:items-center">
+        <p className="text-sm font-medium text-tdb-ink">
           {t.bookingFlow.totalFee}{' '}
-          <span className="text-base font-bold text-stone-900">
+          <span className="text-lg font-bold tabular-nums text-tdb-primary">
             &#8377;{estimatedTotal}
           </span>
         </p>
@@ -379,7 +403,7 @@ export function BookingForm({
         <button
           type="submit"
           disabled={isSubmitting}
-          className="inline-flex w-full items-center justify-center rounded-lg bg-tdb-maroon px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-tdb-maroon-dark disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-tdb-primary px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-tdb-primary-dark disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
         >
           {isSubmitting
             ? t.bookingFlow.submittingButton

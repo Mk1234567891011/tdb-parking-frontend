@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { LoadingState } from '@/components/ui/LoadingState'
 import { useI18n } from '@/i18n/I18nContext'
@@ -22,9 +23,15 @@ export function GroundSelector({
   onRetry,
 }: GroundSelectorProps) {
   const { language, t } = useI18n()
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({})
 
   if (isLoading) {
-    return <LoadingState message={t.bookingFlow.loadingGrounds} />
+    return (
+      <LoadingState
+        variant="grounds"
+        message={t.bookingFlow.loadingGrounds}
+      />
+    )
   }
 
   if (error) {
@@ -43,48 +50,88 @@ export function GroundSelector({
     <div
       role="group"
       aria-label={t.bookingFlow.step1}
-      className="grid gap-3 sm:grid-cols-2"
+      className="grid gap-4 sm:grid-cols-2"
     >
       {grounds.map((ground) => {
         const isSelected = ground.id === selectedGroundId
+        const showImage = Boolean(ground.imageUrl && !failedImages[ground.id])
+
         return (
           <button
             key={ground.id}
             type="button"
             aria-pressed={isSelected}
             onClick={() => onSelect(ground.id)}
-            className={`flex flex-col items-start rounded-xl border p-4 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tdb-maroon ${
+            className={`animate-fade-in-up group flex flex-col overflow-hidden rounded-2xl border text-left transition-all duration-200 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tdb-primary ${
               isSelected
-                ? 'border-tdb-maroon bg-tdb-maroon/5 ring-2 ring-tdb-maroon/20'
-                : 'border-stone-200 bg-white hover:border-stone-300 hover:bg-stone-50'
+                ? 'border-tdb-primary bg-tdb-sage/70 shadow-md ring-2 ring-tdb-primary/25'
+                : 'border-stone-200/90 bg-white/95 hover:-translate-y-0.5 hover:border-tdb-gold/80 hover:shadow-md'
             }`}
           >
-            <div className="flex w-full items-start justify-between gap-2">
-              <span className="text-base font-semibold text-stone-900">
-                {ground.name}
-              </span>
-              {isSelected ? (
-                <span className="shrink-0 rounded-full bg-tdb-maroon px-2 py-0.5 text-xs font-medium text-white">
-                  {t.bookingFlow.selectedBadge}
+            {showImage ? (
+              <div className="relative aspect-[16/9] w-full overflow-hidden bg-tdb-sage">
+                <img
+                  src={ground.imageUrl}
+                  alt={ground.imageAlt ?? ground.name}
+                  loading="lazy"
+                  decoding="async"
+                  onError={() =>
+                    setFailedImages((prev) => ({ ...prev, [ground.id]: true }))
+                  }
+                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-gradient-to-t from-tdb-ink/50 via-transparent to-transparent"
+                />
+                {isSelected ? (
+                  <span className="absolute right-3 top-3 rounded-full bg-tdb-gold px-2.5 py-0.5 text-xs font-bold text-tdb-ink shadow-xs">
+                    {t.bookingFlow.selectedBadge}
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+
+            <div className="flex flex-1 flex-col items-start p-4">
+              <div className="flex w-full items-start justify-between gap-2">
+                <span className="text-base font-bold text-tdb-ink">
+                  {ground.name}
                 </span>
+                {!showImage && isSelected ? (
+                  <span className="shrink-0 rounded-full bg-tdb-primary px-2.5 py-0.5 text-xs font-medium text-white">
+                    {t.bookingFlow.selectedBadge}
+                  </span>
+                ) : null}
+              </div>
+              <p className="mt-1 text-xs text-tdb-muted">
+                {ground.location} &middot;{' '}
+                {t.bookingFlow.distanceFromTemple(ground.distanceFromTempleKm)}
+              </p>
+              <p className="mt-2 text-xs font-semibold text-tdb-ink">
+                {t.bookingFlow.totalCapacity(ground.totalCapacity)}
+              </p>
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
+                {ground.supportedCategories.map((category) => (
+                  <span
+                    key={category}
+                    className="rounded-md bg-tdb-sage px-2 py-0.5 text-[11px] font-medium text-tdb-primary-dark"
+                  >
+                    {formatVehicleCategory(category, language)}
+                  </span>
+                ))}
+              </div>
+              {ground.amenities.length > 0 ? (
+                <div className="mt-2.5 flex w-full flex-wrap gap-1.5 border-t border-stone-200/70 pt-2.5">
+                  {ground.amenities.map((amenity) => (
+                    <span
+                      key={amenity}
+                      className="rounded bg-stone-100 px-2 py-0.5 text-[11px] text-tdb-muted"
+                    >
+                      {amenity}
+                    </span>
+                  ))}
+                </div>
               ) : null}
-            </div>
-            <p className="mt-1 text-xs text-stone-600">
-              {ground.location} &middot;{' '}
-              {t.bookingFlow.distanceFromTemple(ground.distanceFromTempleKm)}
-            </p>
-            <p className="mt-2 text-xs font-medium text-stone-700">
-              {t.bookingFlow.totalCapacity(ground.totalCapacity)}
-            </p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {ground.supportedCategories.map((category) => (
-                <span
-                  key={category}
-                  className="rounded bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-700"
-                >
-                  {formatVehicleCategory(category, language)}
-                </span>
-              ))}
             </div>
           </button>
         )

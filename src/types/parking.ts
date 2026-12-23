@@ -13,6 +13,8 @@ export interface ParkingGround {
   supportedCategories: VehicleCategory[]
   totalCapacity: number
   amenities: string[]
+  imageUrl?: string
+  imageAlt?: string
   isActive: boolean
 }
 

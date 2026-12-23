@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { LoadingState } from '@/components/ui/LoadingState'
 import { useI18n } from '@/i18n/I18nContext'
@@ -7,8 +8,10 @@ import {
   getBookingsByPhone,
   isParkingApiError,
 } from '@/services/mockApi'
-import type { BookingDetails } from '@/types/parking'
+import type { BookingDetails, BookingStatus } from '@/types/parking'
 import { BookingCard } from './BookingCard'
+
+type StatusFilter = 'all' | BookingStatus
 
 function getErrorMessage(error: unknown, fallback: string): string {
   if (isParkingApiError(error)) {
@@ -25,9 +28,12 @@ export function MyBookingsView() {
   const [phoneInput, setPhoneInput] = useState('')
   const [validationError, setValidationError] = useState<string | null>(null)
   const [bookings, setBookings] = useState<BookingDetails[]>([])
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [hasSearched, setHasSearched] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [searchError, setSearchError] = useState<string | null>(null)
+  const [pendingCancelTarget, setPendingCancelTarget] =
+    useState<BookingDetails | null>(null)
   const [cancellingId, setCancellingId] = useState<string | null>(null)
   const [cancelError, setCancelError] = useState<string | null>(null)
   const [announcement, setAnnouncement] = useState('')
@@ -39,6 +45,7 @@ export function MyBookingsView() {
     try {
       const results = await getBookingsByPhone(phone)
       setBookings(results)
+      setStatusFilter('all')
       setHasSearched(true)
       setAnnouncement(t.myBookings.foundAnnouncement(results.length))
     } catch (error) {
@@ -59,9 +66,11 @@ export function MyBookingsView() {
     await executeSearch(phoneInput.trim())
   }
 
-  async function handleCancelBooking(target: BookingDetails) {
-    if (cancellingId) return
+  async function handleConfirmCancel() {
+    const target = pendingCancelTarget
+    if (!target || cancellingId) return
 
+    setPendingCancelTarget(null)
     const previousBookings = bookings
     setCancelError(null)
     setCancellingId(target.id)
@@ -101,6 +110,17 @@ export function MyBookingsView() {
     }
   }
 
+  const filteredBookings =
+    statusFilter === 'all'
+      ? bookings
+      : bookings.filter((b) => b.status === statusFilter)
+
+  const filterOptions: { value: StatusFilter; label: string }[] = [
+    { value: 'all', label: t.myBookings.filterAll },
+    { value: 'confirmed', label: t.myBookings.filterConfirmed },
+    { value: 'cancelled', label: t.myBookings.filterCancelled },
+  ]
+
   return (
     <div className="space-y-6">
       <div role="status" aria-live="polite" className="sr-only">
@@ -134,14 +154,14 @@ export function MyBookingsView() {
                 validationError ? 'bookings-phone-error' : undefined
               }
               placeholder={t.myBookings.phonePlaceholder}
-              className="mt-1.5 block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 shadow-xs focus:border-tdb-maroon focus:outline-none focus:ring-2 focus:ring-tdb-maroon/20"
+              className="mt-1.5 block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 shadow-xs focus:border-tdb-primary focus:outline-none focus:ring-2 focus:ring-tdb-primary/20"
             />
           </div>
 
           <button
             type="submit"
             disabled={isLoading}
-            className="inline-flex items-center justify-center rounded-lg bg-tdb-maroon px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-tdb-maroon-dark disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-[40px] items-center justify-center rounded-lg bg-tdb-primary px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-tdb-primary-dark disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isLoading
               ? t.myBookings.searchingButton
@@ -163,7 +183,10 @@ export function MyBookingsView() {
       {cancelError ? <ErrorBanner message={cancelError} /> : null}
 
       {isLoading ? (
-        <LoadingState message={t.myBookings.searchingState} />
+        <LoadingState
+          variant="bookings"
+          message={t.myBookings.searchingState}
+        />
       ) : searchError ? (
         <ErrorBanner
           message={searchError}
@@ -171,24 +194,91 @@ export function MyBookingsView() {
             void executeSearch(phoneInput.trim())
           }}
         />
-      ) : hasSearched && bookings.length === 0 ? (
-        <div className="rounded-xl border border-stone-200 bg-white p-6 text-sm text-stone-600">
+      ) : !hasSearched ? (
+        <div className="flex flex-col items-center rounded-xl border border-stone-200 bg-white p-8 text-center shadow-xs">
+          <div
+            aria-hidden="true"
+            className="flex h-12 w-12 items-center justify-center rounded-full bg-tdb-sage text-tdb-primary"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              className="h-6 w-6"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="m21 21-4.35-4.35M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z"
+              />
+            </svg>
+          </div>
+          <p className="mt-3 max-w-md text-sm text-tdb-muted">
+            {t.myBookings.emptyPrompt}
+          </p>
+        </div>
+      ) : bookings.length === 0 ? (
+        <div className="rounded-xl border border-stone-200 bg-white p-6 text-sm text-tdb-muted">
           {t.myBookings.emptyResult(phoneInput)}
         </div>
-      ) : bookings.length > 0 ? (
-        <div className="space-y-4" aria-label="Booking results">
-          {bookings.map((booking) => (
-            <BookingCard
-              key={booking.id}
-              booking={booking}
-              isCancelling={cancellingId === booking.id}
-              onCancel={(target) => {
-                void handleCancelBooking(target)
-              }}
-            />
-          ))}
+      ) : (
+        <div className="space-y-4">
+          <div
+            role="group"
+            aria-label={t.myBookings.filterLabel}
+            className="flex flex-wrap items-center gap-2"
+          >
+            {filterOptions.map((option) => {
+              const active = statusFilter === option.value
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setStatusFilter(option.value)}
+                  className={`min-h-[36px] rounded-full border px-3.5 py-1 text-xs font-semibold transition-colors ${
+                    active
+                      ? 'border-tdb-primary bg-tdb-primary text-white'
+                      : 'border-stone-300 bg-white text-tdb-ink hover:bg-tdb-sage/40'
+                  }`}
+                >
+                  {option.label}
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="space-y-4" aria-label="Booking results">
+            {filteredBookings.map((booking) => (
+              <BookingCard
+                key={booking.id}
+                booking={booking}
+                isCancelling={cancellingId === booking.id}
+                onCancel={(target) => setPendingCancelTarget(target)}
+              />
+            ))}
+          </div>
         </div>
-      ) : null}
+      )}
+
+      <ConfirmDialog
+        isOpen={Boolean(pendingCancelTarget)}
+        title={t.myBookings.cancelDialogTitle}
+        description={
+          pendingCancelTarget
+            ? t.myBookings.cancelDialogMessage(
+                pendingCancelTarget.referenceCode,
+              )
+            : ''
+        }
+        cancelLabel={t.myBookings.cancelDialogKeep}
+        confirmLabel={t.myBookings.cancelDialogConfirm}
+        onCancel={() => setPendingCancelTarget(null)}
+        onConfirm={() => {
+          void handleConfirmCancel()
+        }}
+      />
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -55,7 +55,9 @@ describe('P5 – Accessibility and Malayalam', () => {
       screen.getByRole('heading', { name: '1. പാർക്കിംഗ് ഗ്രൗണ്ട് തിരഞ്ഞെടുക്കുക' }),
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('link', { name: 'എന്റെ ബുക്കിംഗുകൾ' }),
+      within(screen.getByRole('navigation')).getByRole('link', {
+        name: 'എന്റെ ബുക്കിംഗുകൾ',
+      }),
     ).toBeInTheDocument()
 
     const enButton = screen.getByRole('button', { name: 'English' })
@@ -158,9 +160,10 @@ describe('P5 – Accessibility and Malayalam', () => {
     await user.tab() // Phone Number
     await user.keyboard('9876543210')
 
-    await user.tab() // Vehicle Category (keep default)
-    await user.tab() // Number of Spaces (keep 1)
-    await user.tab() // Vehicle 1 Registration Number
+    const vehicleInput = screen.getByLabelText('Vehicle 1 Registration Number')
+    while (document.activeElement !== vehicleInput) {
+      await user.tab()
+    }
     await user.keyboard('KL01AB1234')
 
     const submitBtn = screen.getByRole('button', {
