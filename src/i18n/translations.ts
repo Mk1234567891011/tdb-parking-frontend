@@ -17,10 +17,25 @@ export interface TranslationDictionary {
     tagline: string
   }
   home: {
+    eyebrow: string
     title: string
     subtitle: string
+    trustInstantPass: string
+    trustIstVerified: string
+    trustFreeCancel: string
   }
   bookingFlow: {
+    progressLabel: string
+    stepShort1: string
+    stepShort2: string
+    stepShort3: string
+    stepShort4: string
+    summaryTitle: string
+    summaryGround: string
+    summaryDate: string
+    summaryWindow: string
+    summaryRate: string
+    summaryCancelNote: string
     step1: string
     step2: string
     step3: string
@@ -49,6 +64,8 @@ export interface TranslationDictionary {
     phoneNumberPlaceholder: string
     vehicleCategory: string
     spacesCount: string
+    decreaseSpaces: string
+    increaseSpaces: string
     vehicleLegend: (count: number) => string
     vehicleRegLabel: (index: number) => string
     vehicleRegPlaceholder: string
@@ -65,6 +82,8 @@ export interface TranslationDictionary {
     spacesAndCategory: string
     registeredVehicles: string
     updatedAvailability: string
+    arrivalInstructions: string
+    printPass: string
     bookAnother: string
     bookingConfirmedAnnouncement: (ref: string, ground: string) => string
     validation: {
@@ -85,6 +104,11 @@ export interface TranslationDictionary {
     searchingButton: string
     searchingState: string
     emptyResult: (phone: string) => string
+    emptyPrompt: string
+    filterLabel: string
+    filterAll: string
+    filterConfirmed: string
+    filterCancelled: string
     invalidPhone: string
     confirmedBadge: string
     cancelledBadge: string
@@ -99,6 +123,10 @@ export interface TranslationDictionary {
     eligibleNote: string
     cancelButton: string
     cancellingButton: string
+    cancelDialogTitle: string
+    cancelDialogMessage: (ref: string) => string
+    cancelDialogKeep: string
+    cancelDialogConfirm: string
     cancelledAnnouncement: (ref: string) => string
     foundAnnouncement: (count: number) => string
   }
@@ -128,14 +156,30 @@ export const translations: Record<Language, TranslationDictionary> = {
     },
     footer: {
       brand: 'Travancore Devaswom Board — Pilgrim Vehicle Parking Portal',
-      tagline: 'Frontend-only architecture · Accessible & bilingual',
+      tagline: 'Official Pilgrim Parking Service · All times in IST (Asia/Kolkata)',
     },
     home: {
+      eyebrow: 'Official Pilgrim Parking Service',
       title: 'Pilgrim Vehicle Parking Portal',
       subtitle:
         'Select a Travancore Devaswom Board parking ground, date, and time window to reserve your pilgrim parking spaces.',
+      trustInstantPass: 'Instant Digital Pass',
+      trustIstVerified: 'IST Timezone Verified',
+      trustFreeCancel: 'Free Cancel Before Slot',
     },
     bookingFlow: {
+      progressLabel: 'Booking steps',
+      stepShort1: 'Ground',
+      stepShort2: 'Date',
+      stepShort3: 'Time Slot',
+      stepShort4: 'Details',
+      summaryTitle: 'Reservation Summary',
+      summaryGround: 'Ground',
+      summaryDate: 'Date',
+      summaryWindow: 'Time Window',
+      summaryRate: 'Rate per Space',
+      summaryCancelNote:
+        'Free cancellation available anytime before the parking window start time.',
       step1: '1. Select Parking Ground',
       step2: '2. Select Date',
       step3: '3. Choose Parking Window',
@@ -165,6 +209,8 @@ export const translations: Record<Language, TranslationDictionary> = {
       phoneNumberPlaceholder: 'e.g. 9876543210',
       vehicleCategory: 'Vehicle Category',
       spacesCount: 'Number of Spaces',
+      decreaseSpaces: 'Decrease number of spaces',
+      increaseSpaces: 'Increase number of spaces',
       vehicleLegend: (count) =>
         `Vehicle Registration Numbers (${count} ${count === 1 ? 'space' : 'spaces'})`,
       vehicleRegLabel: (index) => `Vehicle ${index} Registration Number`,
@@ -182,6 +228,9 @@ export const translations: Record<Language, TranslationDictionary> = {
       spacesAndCategory: 'Spaces & Vehicle Category',
       registeredVehicles: 'Registered Vehicles',
       updatedAvailability: 'Updated window availability:',
+      arrivalInstructions:
+        'Please arrive at least 15 minutes before your window start time and present this pass with your vehicle registration.',
+      printPass: 'Print / Save Pass',
       bookAnother: 'Book Another Slot',
       bookingConfirmedAnnouncement: (ref, ground) =>
         `Booking confirmed. Reference ${ref} at ${ground}.`,
@@ -207,6 +256,12 @@ export const translations: Record<Language, TranslationDictionary> = {
       searchingButton: 'Searching...',
       searchingState: 'Searching bookings...',
       emptyResult: (phone) => `No bookings found for phone number ${phone}.`,
+      emptyPrompt:
+        'Enter the phone number used during booking to view or manage your parking passes.',
+      filterLabel: 'Filter bookings by status',
+      filterAll: 'All',
+      filterConfirmed: 'Confirmed',
+      filterCancelled: 'Cancelled',
       invalidPhone: 'Enter a valid 10 to 15 digit phone number.',
       confirmedBadge: 'Confirmed',
       cancelledBadge: 'Cancelled',
@@ -222,6 +277,11 @@ export const translations: Record<Language, TranslationDictionary> = {
       eligibleNote: 'Eligible for cancellation before window start time.',
       cancelButton: 'Cancel Booking',
       cancellingButton: 'Cancelling...',
+      cancelDialogTitle: 'Cancel Parking Booking?',
+      cancelDialogMessage: (ref) =>
+        `Are you sure you want to cancel booking ${ref}? Your reserved parking spaces will be released immediately.`,
+      cancelDialogKeep: 'Keep Booking',
+      cancelDialogConfirm: 'Confirm Cancellation',
       cancelledAnnouncement: (ref) => `Booking ${ref} has been cancelled.`,
       foundAnnouncement: (count) =>
         `Found ${count} ${count === 1 ? 'booking' : 'bookings'}.`,
@@ -250,14 +310,30 @@ export const translations: Record<Language, TranslationDictionary> = {
     },
     footer: {
       brand: 'തിരുവിതാംകൂർ ദേവസ്വം ബോർഡ് — തീർത്ഥാടക വാഹന പാർക്കിംഗ് പോർട്ടൽ',
-      tagline: 'ഫ്രണ്ട്എൻഡ് ആപ്ലിക്കേഷൻ · പ്രാപ്യവും ദ്വിഭാഷാപരവും',
+      tagline: 'തീർത്ഥാടക പാർക്കിംഗ് സേവനം · എല്ലാ സമയവും IST (Asia/Kolkata)',
     },
     home: {
+      eyebrow: 'ഔദ്യോഗിക തീർത്ഥാടക പാർക്കിംഗ് സേവനം',
       title: 'തീർത്ഥാടക വാഹന പാർക്കിംഗ് പോർട്ടൽ',
       subtitle:
         'പാർക്കിംഗ് സ്ഥലങ്ങൾ ബുക്ക് ചെയ്യുന്നതിന് ദേവസ്വം ബോർഡ് പാർക്കിംഗ് ഗ്രൗണ്ട്, തീയതി, സമയം എന്നിവ തിരഞ്ഞെടുക്കുക.',
+      trustInstantPass: 'ഉടൻ ഡിജിറ്റൽ പാസ്',
+      trustIstVerified: 'IST സമയം ഉറപ്പാക്കിയത്',
+      trustFreeCancel: 'സൗജന്യ റദ്ദാക്കൽ',
     },
     bookingFlow: {
+      progressLabel: 'ബുക്കിംഗ് ഘട്ടങ്ങൾ',
+      stepShort1: 'ഗ്രൗണ്ട്',
+      stepShort2: 'തീയതി',
+      stepShort3: 'സമയം',
+      stepShort4: 'വിവരങ്ങൾ',
+      summaryTitle: 'ബുക്കിംഗ് സംഗ്രഹം',
+      summaryGround: 'ഗ്രൗണ്ട്',
+      summaryDate: 'തീയതി',
+      summaryWindow: 'പാർക്കിംഗ് സമയം',
+      summaryRate: 'ഒരു സ്ഥലത്തിന് നിരക്ക്',
+      summaryCancelNote:
+        'പാർക്കിംഗ് സമയം ആരംഭിക്കുന്നതിന് മുമ്പ് എപ്പോൾ വേണമെങ്കിലും സൗജന്യമായി റദ്ദാക്കാം.',
       step1: '1. പാർക്കിംഗ് ഗ്രൗണ്ട് തിരഞ്ഞെടുക്കുക',
       step2: '2. തീയതി തിരഞ്ഞെടുക്കുക',
       step3: '3. പാർക്കിംഗ് സമയം തിരഞ്ഞെടുക്കുക',
@@ -286,6 +362,8 @@ export const translations: Record<Language, TranslationDictionary> = {
       phoneNumberPlaceholder: 'ഉദാ. 9876543210',
       vehicleCategory: 'വാഹന വിഭാഗം',
       spacesCount: 'സ്ഥലങ്ങളുടെ എണ്ണം',
+      decreaseSpaces: 'സ്ഥലങ്ങളുടെ എണ്ണം കുറയ്ക്കുക',
+      increaseSpaces: 'സ്ഥലങ്ങളുടെ എണ്ണം കൂട്ടുക',
       vehicleLegend: (count) => `വാഹന രജിസ്ട്രേഷൻ നമ്പറുകൾ (${count} സ്ഥലങ്ങൾ)`,
       vehicleRegLabel: (index) => `വാഹനം ${index} രജിസ്ട്രേഷൻ നമ്പർ`,
       vehicleRegPlaceholder: 'ഉദാ. KL-01-AB-1234',
@@ -302,6 +380,9 @@ export const translations: Record<Language, TranslationDictionary> = {
       spacesAndCategory: 'സ്ഥലങ്ങളും വാഹന വിഭാഗവും',
       registeredVehicles: 'രജിസ്റ്റർ ചെയ്ത വാഹനങ്ങൾ',
       updatedAvailability: 'പുതുക്കിയ ലഭ്യത:',
+      arrivalInstructions:
+        'പാർക്കിംഗ് സമയം ആരംഭിക്കുന്നതിന് 15 മിനിറ്റ് മുമ്പെങ്കിലും എത്തിച്ചേരുകയും വാഹന രജിസ്ട്രേഷൻ നമ്പർ കാണിക്കുകയും ചെയ്യുക.',
+      printPass: 'പാസ് പ്രിന്റ് ചെയ്യുക',
       bookAnother: 'മറ്റൊരു സ്ലോട്ട് ബുക്ക് ചെയ്യുക',
       bookingConfirmedAnnouncement: (ref, ground) =>
         `ബുക്കിംഗ് സ്ഥിരീകരിച്ചു. റഫറൻസ് ${ref}, ${ground}.`,
@@ -327,6 +408,12 @@ export const translations: Record<Language, TranslationDictionary> = {
       searchingButton: 'തിരയുന്നു...',
       searchingState: 'ബുക്കിംഗുകൾ തിരയുന്നു...',
       emptyResult: (phone) => `${phone} എന്ന നമ്പറിൽ ബുക്കിംഗുകൾ കണ്ടെത്തിയില്ല.`,
+      emptyPrompt:
+        'നിങ്ങളുടെ പാർക്കിംഗ് പാസുകൾ കാണുന്നതിനും കൈകാര്യം ചെയ്യുന്നതിനും ബുക്കിംഗ് സമയത്ത് നൽകിയ ഫോൺ നമ്പർ നൽകുക.',
+      filterLabel: 'ബുക്കിംഗ് നില അനുസരിച്ച് ഫിൽട്ടർ ചെയ്യുക',
+      filterAll: 'എല്ലാം',
+      filterConfirmed: 'സ്ഥിരീകരിച്ചവ',
+      filterCancelled: 'റദ്ദാക്കിയവ',
       invalidPhone: 'സാധുവായ 10 മുതൽ 15 അക്ക ഫോൺ നമ്പർ നൽകുക.',
       confirmedBadge: 'സ്ഥിരീകരിച്ചു',
       cancelledBadge: 'റദ്ദാക്കി',
@@ -342,6 +429,11 @@ export const translations: Record<Language, TranslationDictionary> = {
       eligibleNote: 'പാർക്കിംഗ് സമയം ആരംഭിക്കുന്നതിന് മുമ്പ് റദ്ദാക്കാവുന്നതാണ്.',
       cancelButton: 'ബുക്കിംഗ് റദ്ദാക്കുക',
       cancellingButton: 'റദ്ദാക്കുന്നു...',
+      cancelDialogTitle: 'ബുക്കിംഗ് റദ്ദാക്കണോ?',
+      cancelDialogMessage: (ref) =>
+        `${ref} എന്ന ബുക്കിംഗ് റദ്ദാക്കണമെന്ന് ഉറപ്പാണോ? റിസർവ് ചെയ്ത പാർക്കിംഗ് സ്ഥലങ്ങൾ ഉടൻ ലഭ്യമാകും.`,
+      cancelDialogKeep: 'ബുക്കിംഗ് നിലനിർത്തുക',
+      cancelDialogConfirm: 'റദ്ദാക്കൽ സ്ഥിരീകരിക്കുക',
       cancelledAnnouncement: (ref) => `ബുക്കിംഗ് ${ref} റദ്ദാക്കി.`,
       foundAnnouncement: (count) => `${count} ബുക്കിംഗുകൾ കണ്ടെത്തി.`,
     },

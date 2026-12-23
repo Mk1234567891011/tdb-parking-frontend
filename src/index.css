@@ -1,16 +1,53 @@
 @import "tailwindcss";
 
 @theme {
-  --color-tdb-maroon: #6b1d2f;
-  --color-tdb-maroon-dark: #4e1321;
-  --color-tdb-gold: #c99700;
-  --color-tdb-cream: #faf7f2;
-  --font-sans: 'Noto Sans Malayalam', 'Manjari', 'Nirmala UI', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --color-tdb-primary: #6e1d2a;
+  --color-tdb-primary-dark: #4f121c;
+  --color-tdb-secondary: #1b6b4b;
+  --color-tdb-ivory: #fdf9f0;
+  --color-tdb-sage: #f3ead8;
+  --color-tdb-gold: #c9922c;
+  --color-tdb-ink: #231915;
+  --color-tdb-muted: #5c4d45;
+  --font-sans: 'Plus Jakarta Sans', 'Noto Sans Malayalam', 'Manjari', 'Nirmala UI', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --animate-fade-in-up: fade-in-up 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-scale-in: scale-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
-    @apply bg-stone-50 font-sans text-stone-900 antialiased;
+    @apply bg-tdb-ivory font-sans text-tdb-ink antialiased;
+    background-image:
+      radial-gradient(at 15% 0%, rgba(201, 146, 44, 0.12) 0px, transparent 50%),
+      radial-gradient(at 85% 10%, rgba(110, 29, 42, 0.08) 0px, transparent 45%),
+      radial-gradient(at 50% 100%, rgba(27, 107, 75, 0.06) 0px, transparent 55%);
+    background-attachment: fixed;
   }
 
   a:focus-visible,
@@ -19,7 +56,25 @@
   select:focus-visible,
   textarea:focus-visible,
   [tabindex]:focus-visible {
-    outline: 2px solid #6b1d2f;
+    outline: 2px solid #6e1d2a;
     outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    background-image: none !important;
   }
 }

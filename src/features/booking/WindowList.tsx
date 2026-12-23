@@ -25,7 +25,12 @@ export function WindowList({
   const { language, t } = useI18n()
 
   if (isLoading) {
-    return <LoadingState message={t.bookingFlow.loadingWindows} />
+    return (
+      <LoadingState
+        variant="windows"
+        message={t.bookingFlow.loadingWindows}
+      />
+    )
   }
 
   if (error) {
@@ -61,12 +66,12 @@ export function WindowList({
                 onSelect(win)
               }
             }}
-            className={`flex flex-col justify-between rounded-xl border p-4 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tdb-maroon ${
+            className={`animate-fade-in-up flex flex-col justify-between rounded-xl border p-4 text-left transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tdb-primary ${
               !isValid
                 ? 'cursor-not-allowed border-stone-200 bg-stone-100/80 opacity-75'
                 : isSelected
-                  ? 'border-tdb-maroon bg-tdb-maroon/5 ring-2 ring-tdb-maroon/20'
-                  : 'border-stone-200 bg-white hover:border-stone-300 hover:bg-stone-50'
+                  ? 'border-tdb-primary bg-tdb-sage/65 shadow-sm ring-2 ring-tdb-primary/20'
+                  : 'border-stone-200 bg-white/95 hover:-translate-y-0.5 hover:border-tdb-gold/70 hover:shadow-sm active:scale-[0.99]'
             }`}
           >
             <div className="flex w-full items-start justify-between gap-2">
@@ -82,21 +87,41 @@ export function WindowList({
               <StatusBadge status={win.status} />
             </div>
 
-            <div className="mt-4 flex w-full items-center justify-between border-t border-stone-200/70 pt-3 text-xs">
-              <span
-                className={`font-semibold ${
-                  win.availableSlots === 0
-                    ? 'text-rose-700'
-                    : win.availableSlots <= 5
-                      ? 'text-amber-800'
-                      : 'text-emerald-800'
-                }`}
+            <div className="mt-4 w-full space-y-2 border-t border-stone-200/70 pt-3">
+              <div
+                aria-hidden="true"
+                className="h-1.5 w-full overflow-hidden rounded-full bg-stone-200"
               >
-                {t.bookingFlow.spacesRemaining(win.availableSlots)}
-              </span>
-              <span className="font-medium text-stone-700">
-                {t.bookingFlow.feePerSpace(win.feeInr)}
-              </span>
+                <div
+                  className={`h-full rounded-full transition-all duration-500 ease-out ${
+                    win.availableSlots === 0
+                      ? 'bg-rose-500'
+                      : win.availableSlots <= 5
+                        ? 'bg-amber-500'
+                        : 'bg-tdb-secondary'
+                  }`}
+                  style={{
+                    width: `${Math.min(100, Math.round((win.availableSlots / Math.max(1, win.totalCapacity)) * 100))}%`,
+                  }}
+                />
+              </div>
+
+              <div className="flex w-full items-center justify-between text-xs">
+                <span
+                  className={`font-semibold ${
+                    win.availableSlots === 0
+                      ? 'text-rose-700'
+                      : win.availableSlots <= 5
+                        ? 'text-amber-800'
+                        : 'text-emerald-800'
+                  }`}
+                >
+                  {t.bookingFlow.spacesRemaining(win.availableSlots)}
+                </span>
+                <span className="font-medium text-stone-700">
+                  {t.bookingFlow.feePerSpace(win.feeInr)}
+                </span>
+              </div>
             </div>
           </button>
         )

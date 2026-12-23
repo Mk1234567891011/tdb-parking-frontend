@@ -15,8 +15,10 @@ import type {
   ParkingWindow,
 } from '@/types/parking'
 import { getNextSevenDates } from '@/utils/formatters'
+import { formatDateIST, formatTimeRange } from '@/utils/formatters'
 import { BookingConfirmation } from './BookingConfirmation'
 import { BookingForm } from './BookingForm'
+import { BookingStepper } from './BookingStepper'
 import { DateSelector } from './DateSelector'
 import { GroundSelector } from './GroundSelector'
 import { WindowList } from './WindowList'
@@ -59,7 +61,7 @@ function isAbortError(error: unknown): boolean {
 }
 
 export function ParkingBookingFlow() {
-  const { t } = useI18n()
+  const { language, t } = useI18n()
   const [searchParams, setSearchParams] = useSearchParams()
   const dates = useMemo(() => getNextSevenDates(getMockApiConfig().now()), [])
   const defaultDate = dates[0] ?? ''
@@ -376,6 +378,13 @@ export function ParkingBookingFlow() {
         {announcement}
       </div>
 
+      <BookingStepper
+        hasGround={Boolean(selectedGroundId)}
+        hasDate={Boolean(selectedDate)}
+        hasWindow={Boolean(selectedWindow)}
+        isConfirmed={Boolean(confirmed)}
+      />
+
       <section aria-labelledby="step-1-heading">
         <h2
           id="step-1-heading"
@@ -443,14 +452,68 @@ export function ParkingBookingFlow() {
           >
             {t.bookingFlow.step4}
           </h2>
-          <BookingForm
-            key={selectedWindow.id}
-            ground={selectedGround}
-            window={selectedWindow}
-            isSubmitting={isSubmitting}
-            submitError={submitError}
-            onSubmit={handleBookingSubmit}
-          />
+          <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
+            <div className="lg:col-span-8">
+              <BookingForm
+                key={selectedWindow.id}
+                ground={selectedGround}
+                window={selectedWindow}
+                isSubmitting={isSubmitting}
+                submitError={submitError}
+                onSubmit={handleBookingSubmit}
+              />
+            </div>
+
+            <aside
+              aria-label={t.bookingFlow.summaryTitle}
+              className="animate-fade-in-up hidden rounded-2xl border border-stone-200 bg-white/95 p-5 shadow-sm lg:sticky lg:top-6 lg:col-span-4 lg:block"
+            >
+              <h3 className="border-b border-stone-200 pb-3 text-sm font-bold uppercase tracking-wide text-tdb-primary">
+                {t.bookingFlow.summaryTitle}
+              </h3>
+              <dl className="mt-4 space-y-3 text-sm">
+                <div>
+                  <dt className="text-xs font-medium text-tdb-muted">
+                    {t.bookingFlow.summaryGround}
+                  </dt>
+                  <dd className="mt-0.5 font-semibold text-tdb-ink">
+                    {selectedGround.name}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-medium text-tdb-muted">
+                    {t.bookingFlow.summaryDate}
+                  </dt>
+                  <dd className="mt-0.5 font-semibold text-tdb-ink">
+                    {formatDateIST(selectedWindow.date, language)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-medium text-tdb-muted">
+                    {t.bookingFlow.summaryWindow}
+                  </dt>
+                  <dd className="mt-0.5 font-semibold text-tdb-ink">
+                    {formatTimeRange(
+                      selectedWindow.startTime,
+                      selectedWindow.endTime,
+                      language,
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-medium text-tdb-muted">
+                    {t.bookingFlow.summaryRate}
+                  </dt>
+                  <dd className="mt-0.5 font-bold tabular-nums text-tdb-secondary">
+                    &#8377;{selectedWindow.feeInr}
+                  </dd>
+                </div>
+              </dl>
+              <p className="mt-4 rounded-lg bg-tdb-sage/60 p-3 text-xs leading-relaxed text-tdb-ink">
+                {t.bookingFlow.summaryCancelNote}
+              </p>
+            </aside>
+          </div>
         </section>
       ) : null}
     </div>

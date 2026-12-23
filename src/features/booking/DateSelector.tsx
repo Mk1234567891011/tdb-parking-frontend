@@ -18,7 +18,7 @@ export function DateSelector({
     <div
       role="group"
       aria-label={t.bookingFlow.step2}
-      className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7"
+      className="flex snap-x gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-4 sm:overflow-visible sm:pb-0 lg:grid-cols-7"
     >
       {dates.map((dateKey, index) => {
         const isSelected = dateKey === selectedDate
@@ -33,10 +33,10 @@ export function DateSelector({
             type="button"
             aria-pressed={isSelected}
             onClick={() => onSelect(dateKey)}
-            className={`flex flex-col items-center rounded-lg border px-3 py-2.5 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tdb-maroon ${
+            className={`flex min-h-[52px] min-w-[92px] shrink-0 snap-start flex-col items-center justify-center rounded-xl border px-3 py-2 text-center transition-all duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tdb-primary sm:min-w-0 ${
               isSelected
-                ? 'border-tdb-maroon bg-tdb-maroon text-white'
-                : 'border-stone-200 bg-white text-stone-800 hover:border-stone-300 hover:bg-stone-50'
+                ? 'border-tdb-primary bg-tdb-primary text-white shadow-sm'
+                : 'border-stone-200 bg-white/95 text-tdb-ink hover:-translate-y-0.5 hover:border-tdb-gold/70 hover:bg-tdb-sage/45'
             }`}
           >
             <span className="text-xs font-semibold">

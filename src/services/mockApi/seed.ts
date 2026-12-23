@@ -14,6 +14,8 @@ export const SEEDED_GROUNDS: readonly ParkingGround[] = [
     supportedCategories: ['two-wheeler', 'car', 'suv', 'bus', 'heavy'],
     totalCapacity: 120,
     amenities: ['Drinking Water', 'Restrooms', '24x7 Security', 'KSRTC Shuttle'],
+    imageUrl: '/images/ground-nilakkal.jpg',
+    imageAlt: 'Shaded pilgrim parking bays surrounded by Kerala greenery at Nilakkal',
     isActive: true,
   },
   {
@@ -24,6 +26,8 @@ export const SEEDED_GROUNDS: readonly ParkingGround[] = [
     supportedCategories: ['suv', 'bus', 'heavy'],
     totalCapacity: 60,
     amenities: ['Floodlighting', 'Restrooms', 'Driver Lounge'],
+    imageUrl: '/images/ground-nilakkal.jpg',
+    imageAlt: 'Organized heavy vehicle parking zone at Nilakkal',
     isActive: true,
   },
   {
@@ -34,6 +38,8 @@ export const SEEDED_GROUNDS: readonly ParkingGround[] = [
     supportedCategories: ['two-wheeler', 'car', 'suv'],
     totalCapacity: 40,
     amenities: ['Drinking Water', 'CCTV', 'First Aid'],
+    imageUrl: '/images/ground-pampa.jpg',
+    imageAlt: 'Scenic hilltop parking bay overlooking misty Western Ghats hills',
     isActive: true,
   },
   {
@@ -44,6 +50,8 @@ export const SEEDED_GROUNDS: readonly ParkingGround[] = [
     supportedCategories: ['two-wheeler', 'car', 'suv', 'bus'],
     totalCapacity: 80,
     amenities: ['Drinking Water', 'Restrooms', 'Pilgrim Shelter'],
+    imageUrl: '/images/ground-erumely.jpg',
+    imageAlt: 'Devaswom transit parking ground with traditional Kerala pilgrim shelter',
     isActive: true,
   },
 ]
