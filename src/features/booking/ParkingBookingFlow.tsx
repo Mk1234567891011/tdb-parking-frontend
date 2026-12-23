@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
   createBooking,
   getMockApiConfig,
@@ -20,9 +21,26 @@ import { GroundSelector } from './GroundSelector'
 import { WindowList } from './WindowList'
 
 interface ConfirmedBookingState {
+  key: string
   booking: Booking
   ground: ParkingGround
   window: ParkingWindow
+}
+
+interface ScopedSelectionState {
+  key: string
+  windowId: string
+}
+
+interface ScopedErrorState {
+  key: string
+  message: string
+}
+
+interface WindowsFetchState {
+  key: string | null
+  items: ParkingWindow[]
+  error: string | null
 }
 
 function getErrorMessage(error: unknown, fallback: string): string {
@@ -35,35 +53,76 @@ function getErrorMessage(error: unknown, fallback: string): string {
   return fallback
 }
 
+function isAbortError(error: unknown): boolean {
+  return error instanceof DOMException && error.name === 'AbortError'
+}
+
 export function ParkingBookingFlow() {
+  const [searchParams, setSearchParams] = useSearchParams()
   const dates = useMemo(() => getNextSevenDates(getMockApiConfig().now()), [])
+  const defaultDate = dates[0] ?? ''
 
   const [grounds, setGrounds] = useState<ParkingGround[]>([])
   const [groundsLoading, setGroundsLoading] = useState(true)
   const [groundsError, setGroundsError] = useState<string | null>(null)
 
-  const [selectedGroundId, setSelectedGroundId] = useState<string | null>(null)
-  const [selectedDate, setSelectedDate] = useState<string>(() => dates[0] ?? '')
+  const rawGroundParam = searchParams.get('ground')
+  const rawDateParam = searchParams.get('date')
 
-  const [windows, setWindows] = useState<ParkingWindow[]>([])
-  const [windowsLoading, setWindowsLoading] = useState(false)
-  const [windowsError, setWindowsError] = useState<string | null>(null)
+  const selectedDate =
+    rawDateParam && dates.includes(rawDateParam) ? rawDateParam : defaultDate
 
-  const [selectedWindowId, setSelectedWindowId] = useState<string | null>(null)
+  const selectedGroundId = useMemo(() => {
+    if (grounds.length === 0) {
+      return null
+    }
+    if (rawGroundParam && grounds.some((g) => g.id === rawGroundParam)) {
+      return rawGroundParam
+    }
+    return grounds[0]?.id ?? null
+  }, [grounds, rawGroundParam])
+
+  const selectionKey = `${selectedGroundId ?? ''}::${selectedDate}`
+
+  const [windowsState, setWindowsState] = useState<WindowsFetchState>({
+    key: null,
+    items: [],
+    error: null,
+  })
+  const [isRetryingWindows, setIsRetryingWindows] = useState(false)
+
+  const [selectedWindowState, setSelectedWindowState] =
+    useState<ScopedSelectionState | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [submitError, setSubmitError] = useState<string | null>(null)
-  const [confirmed, setConfirmed] = useState<ConfirmedBookingState | null>(null)
+  const [submitErrorState, setSubmitErrorState] =
+    useState<ScopedErrorState | null>(null)
+  const [confirmedState, setConfirmedState] =
+    useState<ConfirmedBookingState | null>(null)
+
+  const latestWindowsRequestIdRef = useRef(0)
+
+  // Normalize missing or invalid URL parameters once grounds have loaded
+  useEffect(() => {
+    if (!selectedGroundId || !selectedDate) {
+      return
+    }
+    if (rawGroundParam !== selectedGroundId || rawDateParam !== selectedDate) {
+      setSearchParams(
+        { ground: selectedGroundId, date: selectedDate },
+        { replace: true },
+      )
+    }
+  }, [
+    selectedGroundId,
+    selectedDate,
+    rawGroundParam,
+    rawDateParam,
+    setSearchParams,
+  ])
 
   const applyGroundsResult = useCallback((data: ParkingGround[]) => {
     setGrounds(data)
-    setSelectedGroundId((prev) => {
-      const nextId =
-        prev && data.some((g) => g.id === prev) ? prev : (data[0]?.id ?? null)
-      if (nextId) {
-        setWindowsLoading(true)
-      }
-      return nextId
-    })
+    setGroundsError(null)
   }, [])
 
   useEffect(() => {
@@ -95,29 +154,54 @@ export function ParkingBookingFlow() {
     if (!selectedGroundId || !selectedDate) {
       return
     }
-    let cancelled = false
-    getParkingWindows({ groundId: selectedGroundId, date: selectedDate })
+
+    const requestId = ++latestWindowsRequestIdRef.current
+    const controller = new AbortController()
+    const currentKey = `${selectedGroundId}::${selectedDate}`
+
+    getParkingWindows({
+      groundId: selectedGroundId,
+      date: selectedDate,
+      signal: controller.signal,
+    })
       .then((data) => {
-        if (!cancelled) {
-          setWindows(data)
-          setWindowsError(null)
+        if (
+          latestWindowsRequestIdRef.current !== requestId ||
+          controller.signal.aborted
+        ) {
+          return
         }
+        setWindowsState({
+          key: currentKey,
+          items: data,
+          error: null,
+        })
       })
       .catch((error: unknown) => {
-        if (!cancelled) {
-          setWindows([])
-          setWindowsError(
-            getErrorMessage(error, 'Failed to load parking windows.'),
-          )
+        if (
+          latestWindowsRequestIdRef.current !== requestId ||
+          controller.signal.aborted ||
+          isAbortError(error)
+        ) {
+          return
         }
+        setWindowsState({
+          key: currentKey,
+          items: [],
+          error: getErrorMessage(error, 'Failed to load parking windows.'),
+        })
       })
       .finally(() => {
-        if (!cancelled) {
-          setWindowsLoading(false)
+        if (
+          latestWindowsRequestIdRef.current === requestId &&
+          !controller.signal.aborted
+        ) {
+          setIsRetryingWindows(false)
         }
       })
+
     return () => {
-      cancelled = true
+      controller.abort()
     }
   }, [selectedGroundId, selectedDate])
 
@@ -140,23 +224,50 @@ export function ParkingBookingFlow() {
 
   function handleRetryWindows() {
     if (!selectedGroundId || !selectedDate) return
-    setWindowsLoading(true)
-    setWindowsError(null)
+    const requestId = ++latestWindowsRequestIdRef.current
+    const currentKey = `${selectedGroundId}::${selectedDate}`
+    setIsRetryingWindows(true)
+
     void getParkingWindows({ groundId: selectedGroundId, date: selectedDate })
       .then((data) => {
-        setWindows(data)
-        setWindowsError(null)
+        if (latestWindowsRequestIdRef.current !== requestId) return
+        setWindowsState({
+          key: currentKey,
+          items: data,
+          error: null,
+        })
       })
       .catch((error: unknown) => {
-        setWindows([])
-        setWindowsError(
-          getErrorMessage(error, 'Failed to load parking windows.'),
-        )
+        if (latestWindowsRequestIdRef.current !== requestId) return
+        setWindowsState({
+          key: currentKey,
+          items: [],
+          error: getErrorMessage(error, 'Failed to load parking windows.'),
+        })
       })
       .finally(() => {
-        setWindowsLoading(false)
+        if (latestWindowsRequestIdRef.current === requestId) {
+          setIsRetryingWindows(false)
+        }
       })
   }
+
+  const windows =
+    windowsState.key === selectionKey ? windowsState.items : []
+  const windowsError =
+    windowsState.key === selectionKey ? windowsState.error : null
+  const windowsLoading =
+    Boolean(selectedGroundId && selectedDate) &&
+    (windowsState.key !== selectionKey || isRetryingWindows)
+
+  const selectedWindowId =
+    selectedWindowState?.key === selectionKey
+      ? selectedWindowState.windowId
+      : null
+  const submitError =
+    submitErrorState?.key === selectionKey ? submitErrorState.message : null
+  const confirmed =
+    confirmedState?.key === selectionKey ? confirmedState : null
 
   const selectedGround =
     grounds.find((g) => g.id === selectedGroundId) ?? null
@@ -164,38 +275,34 @@ export function ParkingBookingFlow() {
     windows.find((w) => w.id === selectedWindowId) ?? null
 
   function handleSelectGround(groundId: string) {
-    if (groundId !== selectedGroundId) {
-      setWindowsLoading(true)
-      setWindowsError(null)
-    }
-    setSelectedGroundId(groundId)
-    setSelectedWindowId(null)
-    setSubmitError(null)
-    setConfirmed(null)
+    setSearchParams({ ground: groundId, date: selectedDate })
+    setSelectedWindowState(null)
+    setSubmitErrorState(null)
+    setConfirmedState(null)
   }
 
   function handleSelectDate(date: string) {
-    if (date !== selectedDate && selectedGroundId) {
-      setWindowsLoading(true)
-      setWindowsError(null)
+    if (selectedGroundId) {
+      setSearchParams({ ground: selectedGroundId, date })
+    } else {
+      setSearchParams({ date })
     }
-    setSelectedDate(date)
-    setSelectedWindowId(null)
-    setSubmitError(null)
-    setConfirmed(null)
+    setSelectedWindowState(null)
+    setSubmitErrorState(null)
+    setConfirmedState(null)
   }
 
   function handleSelectWindow(win: ParkingWindow) {
-    setSelectedWindowId(win.id)
-    setSubmitError(null)
-    setConfirmed(null)
+    setSelectedWindowState({ key: selectionKey, windowId: win.id })
+    setSubmitErrorState(null)
+    setConfirmedState(null)
   }
 
   async function handleBookingSubmit(input: CreateBookingInput) {
     if (!selectedGround || !selectedWindow) return
 
     setIsSubmitting(true)
-    setSubmitError(null)
+    setSubmitErrorState(null)
     try {
       const booking = await createBooking(input)
 
@@ -211,29 +318,41 @@ export function ParkingBookingFlow() {
         status: nextAvailable === 0 ? 'full' : selectedWindow.status,
       }
 
-      setWindows((prev) =>
-        prev.map((w) => (w.id === booking.windowId ? updatedWindow : w)),
+      setWindowsState((prev) =>
+        prev.key === selectionKey
+          ? {
+              ...prev,
+              items: prev.items.map((w) =>
+                w.id === booking.windowId ? updatedWindow : w,
+              ),
+            }
+          : prev,
       )
 
-      setSelectedWindowId(null)
-      setConfirmed({
+      setSelectedWindowState(null)
+      setConfirmedState({
+        key: selectionKey,
         booking,
         ground: selectedGround,
         window: updatedWindow,
       })
     } catch (error) {
-      setSubmitError(
-        getErrorMessage(error, 'Unable to complete booking. Please try again.'),
-      )
+      setSubmitErrorState({
+        key: selectionKey,
+        message: getErrorMessage(
+          error,
+          'Unable to complete booking. Please try again.',
+        ),
+      })
     } finally {
       setIsSubmitting(false)
     }
   }
 
   function handleBookAnother() {
-    setConfirmed(null)
-    setSelectedWindowId(null)
-    setSubmitError(null)
+    setConfirmedState(null)
+    setSelectedWindowState(null)
+    setSubmitErrorState(null)
   }
 
   return (

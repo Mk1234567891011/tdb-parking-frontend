@@ -56,6 +56,7 @@ export interface Booking {
 export interface GetWindowsParams {
   groundId?: string
   date?: string
+  signal?: AbortSignal
 }
 
 export interface CreateBookingInput {
