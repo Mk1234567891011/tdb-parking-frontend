@@ -100,6 +100,7 @@ export function ParkingBookingFlow() {
     useState<ConfirmedBookingState | null>(null)
 
   const latestWindowsRequestIdRef = useRef(0)
+  const isSubmittingRef = useRef(false)
 
   // Normalize missing or invalid URL parameters once grounds have loaded
   useEffect(() => {
@@ -299,8 +300,9 @@ export function ParkingBookingFlow() {
   }
 
   async function handleBookingSubmit(input: CreateBookingInput) {
-    if (!selectedGround || !selectedWindow) return
+    if (!selectedGround || !selectedWindow || isSubmittingRef.current) return
 
+    isSubmittingRef.current = true
     setIsSubmitting(true)
     setSubmitErrorState(null)
     try {
@@ -345,6 +347,7 @@ export function ParkingBookingFlow() {
         ),
       })
     } finally {
+      isSubmittingRef.current = false
       setIsSubmitting(false)
     }
   }

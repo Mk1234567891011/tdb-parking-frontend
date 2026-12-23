@@ -66,6 +66,7 @@ export interface CreateBookingInput {
   phoneNumber: string
   vehicleNumbers: string[]
   vehicleCategory: VehicleCategory
+  idempotencyKey?: string
 }
 
 export interface MockApiConfig {
@@ -73,6 +74,8 @@ export interface MockApiConfig {
   maxLatencyMs: number
   /** Probability in [0, 1] of simulating a transient failure */
   failureRate: number
+  /** Simulate server-side booking commit followed by client-visible network failure */
+  failAfterBookingCommit?: boolean
   /** Clock provider for deterministic time-based tests */
   now: () => number
   /** Random provider in [0, 1) for deterministic latency/failure tests */

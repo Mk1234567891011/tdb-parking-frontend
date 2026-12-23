@@ -4,6 +4,7 @@ import {
   configureMockApi,
   createBooking,
   getBookingById,
+  getBookings,
   getMockApiConfig,
   getParkingGrounds,
   getParkingWindows,
@@ -238,5 +239,65 @@ describe('TDB Parking Mock API', () => {
     await expect(cancelBooking(booking.id)).rejects.toMatchObject({
       code: 'BOOKING_ALREADY_CANCELLED',
     })
+  })
+
+  it('enforces idempotency across repeated requests and post-commit response failures', async () => {
+    const windows = await getParkingWindows({ groundId: 'pampa-hilltop' })
+    const target = windows.find(
+      (w) => w.status === 'available' && w.availableSlots === 10,
+    )
+    expect(target).toBeDefined()
+    if (!target) return
+
+    // Simulate server commit followed by client-visible network failure
+    configureMockApi({ failAfterBookingCommit: true })
+
+    await expect(
+      createBooking({
+        groundId: 'pampa-hilltop',
+        windowId: target.id,
+        pilgrimName: 'Karthik Nair',
+        phoneNumber: '9876543210',
+        vehicleNumbers: ['KL01CD1111', 'KL01CD2222'],
+        vehicleCategory: 'car',
+        idempotencyKey: 'idem-test-1',
+      }),
+    ).rejects.toMatchObject({ code: 'NETWORK_ERROR' })
+
+    // Retry with the same idempotencyKey after network recovers
+    configureMockApi({ failAfterBookingCommit: false })
+
+    const retryResult = await createBooking({
+      groundId: 'pampa-hilltop',
+      windowId: target.id,
+      pilgrimName: 'Karthik Nair',
+      phoneNumber: '9876543210',
+      vehicleNumbers: ['KL01CD1111', 'KL01CD2222'],
+      vehicleCategory: 'car',
+      idempotencyKey: 'idem-test-1',
+    })
+
+    const allBookings = await getBookings()
+    expect(allBookings).toHaveLength(1)
+    expect(allBookings[0]).toEqual(retryResult)
+
+    // Capacity deducted only once (10 -> 8)
+    const refreshed = (
+      await getParkingWindows({ groundId: 'pampa-hilltop', date: target.date })
+    ).find((w) => w.id === target.id)
+    expect(refreshed?.availableSlots).toBe(8)
+
+    // Genuinely new idempotencyKey creates a second booking
+    const secondBooking = await createBooking({
+      groundId: 'pampa-hilltop',
+      windowId: target.id,
+      pilgrimName: 'Divya Menon',
+      phoneNumber: '9876543211',
+      vehicleNumbers: ['KL01CD3333'],
+      vehicleCategory: 'car',
+      idempotencyKey: 'idem-test-2',
+    })
+    expect(secondBooking.id).not.toBe(retryResult.id)
+    expect(await getBookings()).toHaveLength(2)
   })
 })
