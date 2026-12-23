@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { useI18n } from '@/i18n/I18nContext'
 import {
   createBooking,
   getMockApiConfig,
@@ -58,6 +59,7 @@ function isAbortError(error: unknown): boolean {
 }
 
 export function ParkingBookingFlow() {
+  const { t } = useI18n()
   const [searchParams, setSearchParams] = useSearchParams()
   const dates = useMemo(() => getNextSevenDates(getMockApiConfig().now()), [])
   const defaultDate = dates[0] ?? ''
@@ -98,9 +100,11 @@ export function ParkingBookingFlow() {
     useState<ScopedErrorState | null>(null)
   const [confirmedState, setConfirmedState] =
     useState<ConfirmedBookingState | null>(null)
+  const [announcement, setAnnouncement] = useState('')
 
   const latestWindowsRequestIdRef = useRef(0)
   const isSubmittingRef = useRef(false)
+  const step1HeadingRef = useRef<HTMLHeadingElement>(null)
 
   // Normalize missing or invalid URL parameters once grounds have loaded
   useEffect(() => {
@@ -338,6 +342,12 @@ export function ParkingBookingFlow() {
         ground: selectedGround,
         window: updatedWindow,
       })
+      setAnnouncement(
+        t.bookingFlow.bookingConfirmedAnnouncement(
+          booking.referenceCode,
+          selectedGround.name,
+        ),
+      )
     } catch (error) {
       setSubmitErrorState({
         key: selectionKey,
@@ -356,16 +366,24 @@ export function ParkingBookingFlow() {
     setConfirmedState(null)
     setSelectedWindowState(null)
     setSubmitErrorState(null)
+    setAnnouncement('')
+    step1HeadingRef.current?.focus()
   }
 
   return (
     <div className="space-y-8">
+      <div role="status" aria-live="polite" className="sr-only">
+        {announcement}
+      </div>
+
       <section aria-labelledby="step-1-heading">
         <h2
           id="step-1-heading"
-          className="mb-3 text-base font-semibold text-stone-900 sm:text-lg"
+          ref={step1HeadingRef}
+          tabIndex={-1}
+          className="mb-3 text-base font-semibold text-stone-900 outline-none sm:text-lg"
         >
-          1. Select Parking Ground
+          {t.bookingFlow.step1}
         </h2>
         <GroundSelector
           grounds={grounds}
@@ -382,7 +400,7 @@ export function ParkingBookingFlow() {
           id="step-2-heading"
           className="mb-3 text-base font-semibold text-stone-900 sm:text-lg"
         >
-          2. Select Date
+          {t.bookingFlow.step2}
         </h2>
         <DateSelector
           dates={dates}
@@ -397,7 +415,7 @@ export function ParkingBookingFlow() {
             id="step-3-heading"
             className="mb-3 text-base font-semibold text-stone-900 sm:text-lg"
           >
-            3. Choose Parking Window
+            {t.bookingFlow.step3}
           </h2>
           <WindowList
             windows={windows}
@@ -423,7 +441,7 @@ export function ParkingBookingFlow() {
             id="step-4-heading"
             className="mb-3 text-base font-semibold text-stone-900 sm:text-lg"
           >
-            4. Enter Pilgrim &amp; Vehicle Details
+            {t.bookingFlow.step4}
           </h2>
           <BookingForm
             key={selectedWindow.id}

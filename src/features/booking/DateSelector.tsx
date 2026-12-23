@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n/I18nContext'
 import { formatDateLabel } from '@/utils/formatters'
 
 interface DateSelectorProps {
@@ -11,15 +12,21 @@ export function DateSelector({
   selectedDate,
   onSelect,
 }: DateSelectorProps) {
+  const { language, t } = useI18n()
+
   return (
     <div
       role="group"
-      aria-label="Select parking date"
+      aria-label={t.bookingFlow.step2}
       className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7"
     >
       {dates.map((dateKey, index) => {
         const isSelected = dateKey === selectedDate
-        const label = formatDateLabel(dateKey)
+        const label = formatDateLabel(dateKey, language)
+        const parts = label.split(',')
+        const weekday = parts[0] ?? label
+        const datePart = parts.slice(1).join(',').trim() || dateKey
+
         return (
           <button
             key={dateKey}
@@ -33,14 +40,14 @@ export function DateSelector({
             }`}
           >
             <span className="text-xs font-semibold">
-              {index === 0 ? 'Today' : label.split(',')[0]}
+              {index === 0 ? t.bookingFlow.today : weekday}
             </span>
             <span
               className={`mt-0.5 text-xs ${
-                isSelected ? 'text-stone-100' : 'text-stone-500'
+                isSelected ? 'text-stone-100' : 'text-stone-600'
               }`}
             >
-              {label.split(',').slice(1).join(',').trim() || dateKey}
+              {datePart}
             </span>
           </button>
         )

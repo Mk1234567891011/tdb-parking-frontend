@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n/I18nContext'
 import type { BookingDetails } from '@/types/parking'
 import {
   formatDateIST,
@@ -16,6 +17,7 @@ export function BookingCard({
   isCancelling,
   onCancel,
 }: BookingCardProps) {
+  const { language, t } = useI18n()
   const isCancelled = booking.status === 'cancelled'
   const canCancel = !isCancelled && !booking.isWindowStarted
 
@@ -41,13 +43,17 @@ export function BookingCard({
               : 'border-emerald-200 bg-emerald-100 text-emerald-800'
           }`}
         >
-          {isCancelled ? 'Cancelled' : 'Confirmed'}
+          {isCancelled
+            ? t.myBookings.cancelledBadge
+            : t.myBookings.confirmedBadge}
         </span>
       </div>
 
       <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
         <div>
-          <dt className="text-xs font-medium text-stone-500">Parking Ground</dt>
+          <dt className="text-xs font-medium text-stone-500">
+            {t.myBookings.parkingGround}
+          </dt>
           <dd className="mt-0.5 font-semibold text-stone-900">
             {booking.groundName}
           </dd>
@@ -58,31 +64,38 @@ export function BookingCard({
 
         <div>
           <dt className="text-xs font-medium text-stone-500">
-            Date &amp; Start Time (IST)
+            {t.myBookings.dateAndStartTime}
           </dt>
           <dd className="mt-0.5 font-semibold text-stone-900">
-            {formatDateIST(booking.windowDate || booking.windowStartTime)}
+            {formatDateIST(
+              booking.windowDate || booking.windowStartTime,
+              language,
+            )}
           </dd>
           <dd className="text-xs text-stone-600">
-            Starts at {formatTimeIST(booking.windowStartTime)}
+            {t.myBookings.startsAt(
+              formatTimeIST(booking.windowStartTime, language),
+            )}
           </dd>
         </div>
 
         <div>
           <dt className="text-xs font-medium text-stone-500">
-            Spaces &amp; Fee
+            {t.myBookings.spacesAndFee}
           </dt>
           <dd className="mt-0.5 font-semibold text-stone-900">
             {booking.spacesCount}{' '}
             {booking.spacesCount === 1 ? 'space' : 'spaces'} (
-            {formatVehicleCategory(booking.vehicleCategory)})
+            {formatVehicleCategory(booking.vehicleCategory, language)})
           </dd>
           <dd className="text-xs text-stone-600">&#8377;{booking.feeInr}</dd>
         </div>
       </dl>
 
       <div className="mt-4">
-        <p className="text-xs font-medium text-stone-500">Vehicle Numbers</p>
+        <p className="text-xs font-medium text-stone-500">
+          {t.myBookings.vehicleNumbers}
+        </p>
         <ul className="mt-1.5 flex flex-wrap gap-2">
           {booking.vehicleNumbers.map((reg) => (
             <li
@@ -99,17 +112,18 @@ export function BookingCard({
         {isCancelled ? (
           <p className="text-xs text-stone-600">
             {booking.cancelledAt
-              ? `Cancelled on ${formatDateIST(booking.cancelledAt)} at ${formatTimeIST(booking.cancelledAt)}`
-              : 'Booking cancelled.'}
+              ? t.myBookings.cancelledOn(
+                  formatDateIST(booking.cancelledAt, language),
+                  formatTimeIST(booking.cancelledAt, language),
+                )
+              : t.myBookings.cancelledDefault}
           </p>
         ) : booking.isWindowStarted ? (
           <p className="text-xs font-medium text-amber-800">
-            Cancellation unavailable: this parking window has already started.
+            {t.myBookings.startedUnavailable}
           </p>
         ) : (
-          <p className="text-xs text-stone-600">
-            Eligible for cancellation before window start time.
-          </p>
+          <p className="text-xs text-stone-600">{t.myBookings.eligibleNote}</p>
         )}
 
         {!isCancelled ? (
@@ -119,7 +133,9 @@ export function BookingCard({
             onClick={() => onCancel(booking)}
             className="inline-flex shrink-0 items-center rounded-lg border border-rose-300 bg-rose-50 px-3.5 py-1.5 text-xs font-semibold text-rose-800 transition-colors hover:bg-rose-100 disabled:cursor-not-allowed disabled:border-stone-200 disabled:bg-stone-100 disabled:text-stone-400"
           >
-            {isCancelling ? 'Cancelling...' : 'Cancel Booking'}
+            {isCancelling
+              ? t.myBookings.cancellingButton
+              : t.myBookings.cancelButton}
           </button>
         ) : null}
       </div>

@@ -1,6 +1,7 @@
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { LoadingState } from '@/components/ui/LoadingState'
 import { StatusBadge } from '@/components/ui/StatusBadge'
+import { useI18n } from '@/i18n/I18nContext'
 import type { ParkingWindow } from '@/types/parking'
 import { formatTime, formatTimeRange } from '@/utils/formatters'
 
@@ -21,8 +22,10 @@ export function WindowList({
   onSelect,
   onRetry,
 }: WindowListProps) {
+  const { language, t } = useI18n()
+
   if (isLoading) {
-    return <LoadingState message="Loading parking windows..." />
+    return <LoadingState message={t.bookingFlow.loadingWindows} />
   }
 
   if (error) {
@@ -32,7 +35,7 @@ export function WindowList({
   if (windows.length === 0) {
     return (
       <div className="rounded-lg border border-stone-200 bg-white p-5 text-sm text-stone-600">
-        No parking windows found for the selected ground and date.
+        {t.bookingFlow.noWindows}
       </div>
     )
   }
@@ -60,7 +63,7 @@ export function WindowList({
             }}
             className={`flex flex-col justify-between rounded-xl border p-4 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tdb-maroon ${
               !isValid
-                ? 'cursor-not-allowed border-stone-200 bg-stone-100/80 opacity-70'
+                ? 'cursor-not-allowed border-stone-200 bg-stone-100/80 opacity-75'
                 : isSelected
                   ? 'border-tdb-maroon bg-tdb-maroon/5 ring-2 ring-tdb-maroon/20'
                   : 'border-stone-200 bg-white hover:border-stone-300 hover:bg-stone-50'
@@ -72,8 +75,8 @@ export function WindowList({
                   {win.label}
                 </p>
                 <p className="mt-0.5 text-xs text-stone-600">
-                  Starts at {formatTime(win.startTime)} &middot;{' '}
-                  {formatTimeRange(win.startTime, win.endTime)}
+                  {t.bookingFlow.startsAt(formatTime(win.startTime, language))}{' '}
+                  &middot; {formatTimeRange(win.startTime, win.endTime, language)}
                 </p>
               </div>
               <StatusBadge status={win.status} />
@@ -89,10 +92,10 @@ export function WindowList({
                       : 'text-emerald-800'
                 }`}
               >
-                {win.availableSlots} {win.availableSlots === 1 ? 'space' : 'spaces'} remaining
+                {t.bookingFlow.spacesRemaining(win.availableSlots)}
               </span>
               <span className="font-medium text-stone-700">
-                &#8377;{win.feeInr} / space
+                {t.bookingFlow.feePerSpace(win.feeInr)}
               </span>
             </div>
           </button>

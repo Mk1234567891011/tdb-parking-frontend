@@ -1,18 +1,18 @@
 import { Link } from 'react-router-dom'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { useI18n } from '@/i18n/I18nContext'
 
 export function NotFoundPage() {
+  const { t } = useI18n()
+
   return (
     <section>
-      <PageHeader
-        title="Page Not Found"
-        subtitle="The requested route does not exist in this portal."
-      />
+      <PageHeader title={t.notFound.title} subtitle={t.notFound.subtitle} />
       <Link
         to="/"
         className="inline-flex items-center rounded-lg bg-tdb-maroon px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-tdb-maroon-dark"
       >
-        Return to Home
+        {t.notFound.returnHome}
       </Link>
     </section>
   )

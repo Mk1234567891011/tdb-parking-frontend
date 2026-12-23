@@ -1,38 +1,25 @@
+import { useI18n } from '@/i18n/I18nContext'
 import type { ParkingWindowStatus } from '@/types/parking'
 
 interface StatusBadgeProps {
   status: ParkingWindowStatus
 }
 
-const STATUS_CONFIG: Record<
-  ParkingWindowStatus,
-  { label: string; className: string }
-> = {
-  available: {
-    label: 'Available',
-    className: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-  },
-  full: {
-    label: 'Full',
-    className: 'bg-rose-100 text-rose-800 border-rose-200',
-  },
-  started: {
-    label: 'Already Started',
-    className: 'bg-amber-100 text-amber-900 border-amber-200',
-  },
-  closed: {
-    label: 'Closed',
-    className: 'bg-stone-200 text-stone-700 border-stone-300',
-  },
+const STATUS_STYLE: Record<ParkingWindowStatus, string> = {
+  available: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+  full: 'bg-rose-100 text-rose-800 border-rose-200',
+  started: 'bg-amber-100 text-amber-900 border-amber-200',
+  closed: 'bg-stone-200 text-stone-700 border-stone-300',
 }
 
 export function StatusBadge({ status }: StatusBadgeProps) {
-  const config = STATUS_CONFIG[status]
+  const { t } = useI18n()
+  const label = t.bookingFlow.status[status]
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${config.className}`}
+      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${STATUS_STYLE[status]}`}
     >
-      {config.label}
+      {label}
     </span>
   )
 }
