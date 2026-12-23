@@ -13,6 +13,7 @@ const DEFAULT_CONFIG: MockApiConfig = {
   minLatencyMs: 200,
   maxLatencyMs: 1500,
   failureRate: 0.2,
+  failAfterBookingCommit: false,
   now: () => Date.now(),
   random: () => Math.random(),
 }
@@ -81,7 +82,7 @@ function createAbortError(): DOMException {
   return new DOMException('The operation was aborted.', 'AbortError')
 }
 
-async function simulateNetwork(signal?: AbortSignal): Promise<void> {
+async function simulateDelay(signal?: AbortSignal): Promise<void> {
   if (signal?.aborted) {
     throw createAbortError()
   }
@@ -106,6 +107,10 @@ async function simulateNetwork(signal?: AbortSignal): Promise<void> {
   if (signal?.aborted) {
     throw createAbortError()
   }
+}
+
+async function simulateNetwork(signal?: AbortSignal): Promise<void> {
+  await simulateDelay(signal)
 
   if (currentConfig.random() < currentConfig.failureRate) {
     throw new ParkingApiError(
@@ -256,16 +261,29 @@ export async function getParkingWindows(
 }
 
 /**
- * 3. Create a parking booking with concurrency-safe capacity reservation.
+ * 3. Create a parking booking with idempotency and concurrency-safe capacity reservation.
  */
 export async function createBooking(
   input: CreateBookingInput,
 ): Promise<Booking> {
   const normalizedVehicles = validateBookingInput(input)
   const spacesCount = normalizedVehicles.length
-  await simulateNetwork()
+  const idempotencyKey = input.idempotencyKey?.trim()
 
-  return withWindowLock(input.windowId, () => {
+  if (currentConfig.failAfterBookingCommit) {
+    await simulateDelay()
+  } else {
+    await simulateNetwork()
+  }
+
+  const committedBooking = await withWindowLock(input.windowId, () => {
+    if (idempotencyKey) {
+      const existing = state.idempotencyRecords.get(idempotencyKey)
+      if (existing) {
+        return cloneBooking(existing)
+      }
+    }
+
     const ground = state.grounds.get(input.groundId)
     if (!ground) {
       throw new ParkingApiError(
@@ -348,8 +366,30 @@ export async function createBooking(
     }
 
     state.bookings.set(booking.id, booking)
+    if (idempotencyKey) {
+      state.idempotencyRecords.set(idempotencyKey, booking)
+    }
     return cloneBooking(booking)
   })
+
+  if (currentConfig.failAfterBookingCommit) {
+    throw new ParkingApiError(
+      'NETWORK_ERROR',
+      'Booking was processed, but the network response failed. Please retry safely.',
+      503,
+      true,
+    )
+  }
+
+  return committedBooking
+}
+
+/**
+ * List all bookings currently stored in the in-memory service.
+ */
+export async function getBookings(): Promise<Booking[]> {
+  await simulateNetwork()
+  return Array.from(state.bookings.values()).map(cloneBooking)
 }
 
 /**

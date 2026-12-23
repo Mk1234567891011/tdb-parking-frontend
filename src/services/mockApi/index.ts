@@ -3,6 +3,7 @@ export {
   configureMockApi,
   createBooking,
   getBookingById,
+  getBookings,
   getMockApiConfig,
   getParkingGrounds,
   getParkingWindows,

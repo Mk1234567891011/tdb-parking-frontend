@@ -21,7 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **P2 – Shareable Filters**:
   - Synchronized selected parking ground and date with URL search parameters (`?ground=<id>&date=<YYYY-MM-DD>`) via `useSearchParams`, supporting shareable links, page refresh persistence, and browser Back/Forward navigation.
   - Added URL parameter validation with sensible defaults (`replace: true` normalization) and `AbortController` + monotonic request ID protection in `ParkingBookingFlow` and `getParkingWindows` (`AbortSignal` support) to prevent stale API responses from overwriting the latest selection.
-- **Tests**: Added Vitest + React Testing Library suites in `App.test.tsx`, `mockApi.test.ts`, `ParkingBookingFlow.test.tsx`, and `ShareableFilters.test.tsx`.
+- **P3 – Safe Submit & Idempotency**:
+  - Added `idempotencyKey` support and `idempotencyRecords` persistence in the in-memory mock API (`createBooking`), plus `failAfterBookingCommit` test configuration and `getBookings()` helper so retries return the original booking and deduct capacity only once.
+  - Added synchronous double-submit guards (`submitLockRef` / `isSubmittingRef`), disabled submit state while in-flight, per-attempt `idempotencyKey` reuse across retries with preserved form inputs, and fresh keys for new bookings in `BookingForm` and `ParkingBookingFlow`.
+- **Tests**: Added Vitest + React Testing Library suites in `App.test.tsx`, `mockApi.test.ts`, `ParkingBookingFlow.test.tsx`, `ShareableFilters.test.tsx`, and `SafeSubmit.test.tsx`.
 
 ### Changed
 - Replaced starter Vite template (`src/App.tsx`, `src/App.css`, `src/index.css`) with the TDB Pilgrim Parking Portal shell and Tailwind CSS theme tokens.

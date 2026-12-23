@@ -146,12 +146,14 @@ export interface SeedState {
   grounds: Map<string, ParkingGround>
   windows: Map<string, ParkingWindow>
   bookings: Map<string, Booking>
+  idempotencyRecords: Map<string, Booking>
 }
 
 export function createSeedState(nowMs: number): SeedState {
   const grounds = new Map<string, ParkingGround>()
   const windows = new Map<string, ParkingWindow>()
   const bookings = new Map<string, Booking>()
+  const idempotencyRecords = new Map<string, Booking>()
 
   const baseDate = new Date(nowMs)
   baseDate.setHours(0, 0, 0, 0)
@@ -205,5 +207,5 @@ export function createSeedState(nowMs: number): SeedState {
     }
   }
 
-  return { grounds, windows, bookings }
+  return { grounds, windows, bookings, idempotencyRecords }
 }

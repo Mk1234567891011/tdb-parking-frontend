@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import type {
   CreateBookingInput,
@@ -25,6 +25,16 @@ interface FormErrors {
 
 const MAX_RENDERED_VEHICLE_INPUTS = 20
 
+function generateIdempotencyKey(): string {
+  if (
+    typeof crypto !== 'undefined' &&
+    typeof crypto.randomUUID === 'function'
+  ) {
+    return crypto.randomUUID()
+  }
+  return `idem-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`
+}
+
 export function BookingForm({
   ground,
   window: selectedWindow,
@@ -32,6 +42,8 @@ export function BookingForm({
   submitError,
   onSubmit,
 }: BookingFormProps) {
+  const [idempotencyKey] = useState<string>(() => generateIdempotencyKey())
+  const submitLockRef = useRef(false)
   const [pilgrimName, setPilgrimName] = useState('')
   const [phoneNumber, setPhoneNumber] = useState('')
   const [vehicleCategory, setVehicleCategory] = useState<VehicleCategory>(
@@ -123,6 +135,9 @@ export function BookingForm({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (isSubmitting || submitLockRef.current) {
+      return
+    }
     if (!validate()) {
       return
     }
@@ -132,14 +147,20 @@ export function BookingForm({
       (_, i) => (vehicleNumbers[i] ?? '').trim().toUpperCase(),
     )
 
-    await onSubmit({
-      groundId: ground.id,
-      windowId: selectedWindow.id,
-      pilgrimName: pilgrimName.trim(),
-      phoneNumber: phoneNumber.trim(),
-      vehicleCategory: activeCategory,
-      vehicleNumbers: vehiclesToSubmit,
-    })
+    submitLockRef.current = true
+    try {
+      await onSubmit({
+        groundId: ground.id,
+        windowId: selectedWindow.id,
+        pilgrimName: pilgrimName.trim(),
+        phoneNumber: phoneNumber.trim(),
+        vehicleCategory: activeCategory,
+        vehicleNumbers: vehiclesToSubmit,
+        idempotencyKey,
+      })
+    } finally {
+      submitLockRef.current = false
+    }
   }
 
   const estimatedTotal =
@@ -351,7 +372,11 @@ export function BookingForm({
           disabled={isSubmitting}
           className="inline-flex w-full items-center justify-center rounded-lg bg-tdb-maroon px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-tdb-maroon-dark disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
         >
-          {isSubmitting ? 'Confirming Booking...' : 'Confirm Parking Booking'}
+          {isSubmitting
+            ? 'Confirming Booking...'
+            : submitError
+              ? 'Retry Booking'
+              : 'Confirm Parking Booking'}
         </button>
       </div>
     </form>
