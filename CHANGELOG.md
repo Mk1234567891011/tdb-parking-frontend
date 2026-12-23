@@ -29,7 +29,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Added `getBookingsByPhone` (`BookingDetails`) and started-window guard (`WINDOW_ALREADY_STARTED`) in `cancelBooking` to release window capacity only for eligible bookings.
   - Implemented optimistic cancellation with automatic state rollback and clear error reporting on failure, plus disabled cancel state with explanation for already-started windows.
   - Enforced `Asia/Kolkata` (IST) timezone formatting across all dates and times in `src/utils/formatters.ts`.
-- **Tests**: Added Vitest + React Testing Library suites in `App.test.tsx`, `mockApi.test.ts`, `ParkingBookingFlow.test.tsx`, `ShareableFilters.test.tsx`, `SafeSubmit.test.tsx`, `MyBookingsView.test.tsx`, and `formatters.test.ts`.
+- **P5 – Accessibility & Malayalam**:
+  - Added centralized English/Malayalam translation dictionaries (`src/i18n/translations.ts`) and `I18nProvider` (`src/i18n/I18nContext.tsx`) with `localStorage` persistence (`tdb-parking-lang`) and automatic `document.documentElement.lang` synchronization.
+  - Added accessible `English` / `മലയാളം` switcher in `Header`, `Noto Sans Malayalam` font support in `index.html` & `src/index.css`, and locale-aware (`en-IN` / `ml-IN`) IST date/time formatting in `src/utils/formatters.ts`.
+  - Added `Skip to main content` link in `MainLayout`, global WCAG 2.2 AA `:focus-visible` indicators, polite `role="status"` live-region announcements for booking confirmation and cancellation, and automatic focus movement to the confirmation heading (`BookingConfirmation`) and Step 1 heading (`Book Another Slot`).
+- **Tests**: Added Vitest + React Testing Library suites in `App.test.tsx`, `mockApi.test.ts`, `ParkingBookingFlow.test.tsx`, `ShareableFilters.test.tsx`, `SafeSubmit.test.tsx`, `MyBookingsView.test.tsx`, `formatters.test.ts`, and `I18nAccessibility.test.tsx` (including full mouse-free keyboard-only booking walkthrough).
 
 ### Changed
 - Replaced starter Vite template (`src/App.tsx`, `src/App.css`, `src/index.css`) with the TDB Pilgrim Parking Portal shell and Tailwind CSS theme tokens.

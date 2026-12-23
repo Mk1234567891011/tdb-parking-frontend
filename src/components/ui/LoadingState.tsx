@@ -1,8 +1,12 @@
+import { useI18n } from '@/i18n/I18nContext'
+
 interface LoadingStateProps {
   message?: string
 }
 
-export function LoadingState({ message = 'Loading...' }: LoadingStateProps) {
+export function LoadingState({ message }: LoadingStateProps) {
+  const { t } = useI18n()
+
   return (
     <div
       role="status"
@@ -13,7 +17,7 @@ export function LoadingState({ message = 'Loading...' }: LoadingStateProps) {
         aria-hidden="true"
         className="h-5 w-5 animate-spin rounded-full border-2 border-stone-300 border-t-tdb-maroon"
       />
-      <span>{message}</span>
+      <span>{message ?? t.common.loading}</span>
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { LoadingState } from '@/components/ui/LoadingState'
+import { useI18n } from '@/i18n/I18nContext'
 import type { ParkingGround } from '@/types/parking'
 import { formatVehicleCategory } from '@/utils/formatters'
 
@@ -20,8 +21,10 @@ export function GroundSelector({
   onSelect,
   onRetry,
 }: GroundSelectorProps) {
+  const { language, t } = useI18n()
+
   if (isLoading) {
-    return <LoadingState message="Loading parking grounds..." />
+    return <LoadingState message={t.bookingFlow.loadingGrounds} />
   }
 
   if (error) {
@@ -31,7 +34,7 @@ export function GroundSelector({
   if (grounds.length === 0) {
     return (
       <div className="rounded-lg border border-stone-200 bg-white p-5 text-sm text-stone-600">
-        No parking grounds are currently available.
+        {t.bookingFlow.noGrounds}
       </div>
     )
   }
@@ -39,7 +42,7 @@ export function GroundSelector({
   return (
     <div
       role="group"
-      aria-label="Parking grounds"
+      aria-label={t.bookingFlow.step1}
       className="grid gap-3 sm:grid-cols-2"
     >
       {grounds.map((ground) => {
@@ -62,15 +65,16 @@ export function GroundSelector({
               </span>
               {isSelected ? (
                 <span className="shrink-0 rounded-full bg-tdb-maroon px-2 py-0.5 text-xs font-medium text-white">
-                  Selected
+                  {t.bookingFlow.selectedBadge}
                 </span>
               ) : null}
             </div>
             <p className="mt-1 text-xs text-stone-600">
-              {ground.location} &middot; {ground.distanceFromTempleKm} km from temple
+              {ground.location} &middot;{' '}
+              {t.bookingFlow.distanceFromTemple(ground.distanceFromTempleKm)}
             </p>
             <p className="mt-2 text-xs font-medium text-stone-700">
-              Total capacity: {ground.totalCapacity} spaces
+              {t.bookingFlow.totalCapacity(ground.totalCapacity)}
             </p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {ground.supportedCategories.map((category) => (
@@ -78,7 +82,7 @@ export function GroundSelector({
                   key={category}
                   className="rounded bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-700"
                 >
-                  {formatVehicleCategory(category)}
+                  {formatVehicleCategory(category, language)}
                 </span>
               ))}
             </div>

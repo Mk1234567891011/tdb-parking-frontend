@@ -1,12 +1,17 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
+import { useI18n } from '@/i18n/I18nContext'
 import type {
   CreateBookingInput,
   ParkingGround,
   ParkingWindow,
   VehicleCategory,
 } from '@/types/parking'
-import { formatTimeRange, formatVehicleCategory } from '@/utils/formatters'
+import {
+  formatDateIST,
+  formatTimeRange,
+  formatVehicleCategory,
+} from '@/utils/formatters'
 
 interface BookingFormProps {
   ground: ParkingGround
@@ -42,6 +47,7 @@ export function BookingForm({
   submitError,
   onSubmit,
 }: BookingFormProps) {
+  const { language, t } = useI18n()
   const [idempotencyKey] = useState<string>(() => generateIdempotencyKey())
   const submitLockRef = useRef(false)
   const [pilgrimName, setPilgrimName] = useState('')
@@ -88,17 +94,19 @@ export function BookingForm({
     const nextErrors: FormErrors = {}
 
     if (pilgrimName.trim().length < 2) {
-      nextErrors.pilgrimName = 'Pilgrim name must be at least 2 characters.'
+      nextErrors.pilgrimName = t.bookingFlow.validation.pilgrimName
     }
 
     if (!/^[0-9+\-\s]{10,15}$/.test(phoneNumber.trim())) {
-      nextErrors.phoneNumber = 'Enter a valid 10 to 15 digit phone number.'
+      nextErrors.phoneNumber = t.bookingFlow.validation.phoneNumber
     }
 
     if (!Number.isInteger(parsedSpaces) || parsedSpaces < 1) {
-      nextErrors.spacesCount = 'Number of spaces must be at least 1.'
+      nextErrors.spacesCount = t.bookingFlow.validation.spacesMin
     } else if (parsedSpaces > selectedWindow.availableSlots) {
-      nextErrors.spacesCount = `Only ${selectedWindow.availableSlots} space(s) remaining in this window.`
+      nextErrors.spacesCount = t.bookingFlow.validation.insufficientCapacity(
+        selectedWindow.availableSlots,
+      )
     }
 
     if (parsedSpaces >= 1 && parsedSpaces <= selectedWindow.availableSlots) {
@@ -109,11 +117,9 @@ export function BookingForm({
       for (let i = 0; i < countToCheck; i++) {
         const reg = (vehicleNumbers[i] ?? '').trim().toUpperCase()
         if (reg.length < 4) {
-          vehicleErrors[i] =
-            `Enter a valid registration number for Vehicle ${i + 1} (min 4 characters).`
+          vehicleErrors[i] = t.bookingFlow.validation.vehicleMin(i + 1)
         } else if (seen.has(reg)) {
-          vehicleErrors[i] =
-            `Vehicle ${i + 1} registration number must be unique.`
+          vehicleErrors[i] = t.bookingFlow.validation.vehicleUnique(i + 1)
         } else {
           seen.add(reg)
         }
@@ -176,14 +182,18 @@ export function BookingForm({
     >
       <div className="rounded-lg border border-stone-200 bg-stone-50 p-3.5 text-xs text-stone-700">
         <p className="font-semibold text-stone-900">
-          Selected Slot: {ground.name}
+          {t.bookingFlow.selectedSlotSummary(ground.name)}
         </p>
         <p className="mt-0.5">
-          {selectedWindow.date} &middot;{' '}
-          {formatTimeRange(selectedWindow.startTime, selectedWindow.endTime)}{' '}
+          {formatDateIST(selectedWindow.date, language)} &middot;{' '}
+          {formatTimeRange(
+            selectedWindow.startTime,
+            selectedWindow.endTime,
+            language,
+          )}{' '}
           &middot;{' '}
           <span className="font-semibold text-emerald-800">
-            {selectedWindow.availableSlots} spaces remaining
+            {t.bookingFlow.spacesRemaining(selectedWindow.availableSlots)}
           </span>
         </p>
       </div>
@@ -196,7 +206,7 @@ export function BookingForm({
             htmlFor="pilgrim-name"
             className="block text-sm font-medium text-stone-800"
           >
-            Pilgrim Name
+            {t.bookingFlow.pilgrimName}
           </label>
           <input
             id="pilgrim-name"
@@ -209,7 +219,7 @@ export function BookingForm({
             aria-describedby={
               errors.pilgrimName ? 'pilgrim-name-error' : undefined
             }
-            placeholder="e.g. Arjun Nair"
+            placeholder={t.bookingFlow.pilgrimNamePlaceholder}
             className="mt-1.5 block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 shadow-xs focus:border-tdb-maroon focus:outline-none focus:ring-2 focus:ring-tdb-maroon/20"
           />
           {errors.pilgrimName ? (
@@ -228,7 +238,7 @@ export function BookingForm({
             htmlFor="phone-number"
             className="block text-sm font-medium text-stone-800"
           >
-            Phone Number
+            {t.bookingFlow.phoneNumber}
           </label>
           <input
             id="phone-number"
@@ -241,7 +251,7 @@ export function BookingForm({
             aria-describedby={
               errors.phoneNumber ? 'phone-number-error' : undefined
             }
-            placeholder="e.g. 9876543210"
+            placeholder={t.bookingFlow.phoneNumberPlaceholder}
             className="mt-1.5 block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 shadow-xs focus:border-tdb-maroon focus:outline-none focus:ring-2 focus:ring-tdb-maroon/20"
           />
           {errors.phoneNumber ? (
@@ -260,7 +270,7 @@ export function BookingForm({
             htmlFor="vehicle-category"
             className="block text-sm font-medium text-stone-800"
           >
-            Vehicle Category
+            {t.bookingFlow.vehicleCategory}
           </label>
           <select
             id="vehicle-category"
@@ -273,7 +283,7 @@ export function BookingForm({
           >
             {ground.supportedCategories.map((cat) => (
               <option key={cat} value={cat}>
-                {formatVehicleCategory(cat)}
+                {formatVehicleCategory(cat, language)}
               </option>
             ))}
           </select>
@@ -284,7 +294,7 @@ export function BookingForm({
             htmlFor="spaces-count"
             className="block text-sm font-medium text-stone-800"
           >
-            Number of Spaces
+            {t.bookingFlow.spacesCount}
           </label>
           <input
             id="spaces-count"
@@ -313,8 +323,7 @@ export function BookingForm({
 
       <fieldset className="space-y-3 rounded-lg border border-stone-200 p-4">
         <legend className="px-1 text-sm font-semibold text-stone-800">
-          Vehicle Registration Numbers ({renderedInputCount}{' '}
-          {renderedInputCount === 1 ? 'space' : 'spaces'})
+          {t.bookingFlow.vehicleLegend(renderedInputCount)}
         </legend>
 
         <div className="grid gap-3 sm:grid-cols-2">
@@ -329,7 +338,7 @@ export function BookingForm({
                   htmlFor={inputId}
                   className="block text-xs font-medium text-stone-700"
                 >
-                  Vehicle {index + 1} Registration Number
+                  {t.bookingFlow.vehicleRegLabel(index + 1)}
                 </label>
                 <input
                   id={inputId}
@@ -341,7 +350,7 @@ export function BookingForm({
                   }
                   aria-invalid={Boolean(fieldError)}
                   aria-describedby={fieldError ? errorId : undefined}
-                  placeholder="e.g. KL-01-AB-1234"
+                  placeholder={t.bookingFlow.vehicleRegPlaceholder}
                   className="mt-1 block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm uppercase text-stone-900 shadow-xs focus:border-tdb-maroon focus:outline-none focus:ring-2 focus:ring-tdb-maroon/20"
                 />
                 {fieldError ? (
@@ -361,7 +370,7 @@ export function BookingForm({
 
       <div className="flex flex-col items-start justify-between gap-3 border-t border-stone-200 pt-4 sm:flex-row sm:items-center">
         <p className="text-sm text-stone-700">
-          Total Fee:{' '}
+          {t.bookingFlow.totalFee}{' '}
           <span className="text-base font-bold text-stone-900">
             &#8377;{estimatedTotal}
           </span>
@@ -373,10 +382,10 @@ export function BookingForm({
           className="inline-flex w-full items-center justify-center rounded-lg bg-tdb-maroon px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-tdb-maroon-dark disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
         >
           {isSubmitting
-            ? 'Confirming Booking...'
+            ? t.bookingFlow.submittingButton
             : submitError
-              ? 'Retry Booking'
-              : 'Confirm Parking Booking'}
+              ? t.bookingFlow.retryButton
+              : t.bookingFlow.confirmButton}
         </button>
       </div>
     </form>
