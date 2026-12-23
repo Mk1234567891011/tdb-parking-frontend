@@ -362,6 +362,8 @@ export async function createBooking(
       vehicleNumbers: normalizedVehicles,
       vehicleCategory: input.vehicleCategory,
       feeInr: window.feeInr * spacesCount,
+      paymentMethod: input.paymentMethod ?? 'gate',
+      paymentId: input.paymentId,
       status: 'confirmed',
       createdAt: new Date(nowMs).toISOString(),
     }

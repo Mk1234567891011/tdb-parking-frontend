@@ -39,6 +39,8 @@ export interface ParkingWindow {
 
 export type BookingStatus = 'confirmed' | 'cancelled'
 
+export type PaymentMethod = 'gate' | 'upi' | 'card' | 'netbanking'
+
 export interface Booking {
   id: string
   referenceCode: string
@@ -50,6 +52,8 @@ export interface Booking {
   vehicleNumbers: string[]
   vehicleCategory: VehicleCategory
   feeInr: number
+  paymentMethod?: PaymentMethod
+  paymentId?: string
   status: BookingStatus
   createdAt: string
   cancelledAt?: string
@@ -79,6 +83,8 @@ export interface CreateBookingInput {
   vehicleNumbers: string[]
   vehicleCategory: VehicleCategory
   idempotencyKey?: string
+  paymentMethod?: PaymentMethod
+  paymentId?: string
 }
 
 export interface MockApiConfig {

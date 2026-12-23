@@ -25,7 +25,7 @@ export function HomePage() {
             alt="Traditional Kerala temple courtyard with glowing brass oil lamps and misty Western Ghats hills at sunrise"
             decoding="async"
             onError={() => setHeroImageError(true)}
-            className="absolute inset-0 h-full w-full object-cover object-center"
+            className="animate-ken-burns absolute inset-0 h-full w-full object-cover object-center"
           />
         ) : null}
 
