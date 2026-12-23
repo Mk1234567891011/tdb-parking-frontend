@@ -1,5 +1,7 @@
 import type { VehicleCategory } from '@/types/parking'
 
+export const APP_TIMEZONE = 'Asia/Kolkata'
+
 const VEHICLE_CATEGORY_LABELS: Record<VehicleCategory, string> = {
   'two-wheeler': 'Two-Wheeler',
   car: 'Car',
@@ -18,7 +20,12 @@ export function formatTime(isoString: string): string {
     hour: '2-digit',
     minute: '2-digit',
     hour12: true,
+    timeZone: APP_TIMEZONE,
   })
+}
+
+export function formatTimeIST(isoString: string): string {
+  return `${formatTime(isoString)} IST`
 }
 
 export function formatTimeRange(startIso: string, endIso: string): string {
@@ -26,20 +33,24 @@ export function formatTimeRange(startIso: string, endIso: string): string {
 }
 
 export function formatDateKey(date: Date): string {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    timeZone: APP_TIMEZONE,
+  }).formatToParts(date)
+
+  const year = parts.find((p) => p.type === 'year')?.value ?? '1970'
+  const month = parts.find((p) => p.type === 'month')?.value ?? '01'
+  const day = parts.find((p) => p.type === 'day')?.value ?? '01'
   return `${year}-${month}-${day}`
 }
 
 export function getNextSevenDates(nowMs: number = Date.now()): string[] {
   const base = new Date(nowMs)
-  base.setHours(0, 0, 0, 0)
-
   const dates: string[] = []
   for (let offset = 0; offset < 7; offset++) {
-    const day = new Date(base)
-    day.setDate(base.getDate() + offset)
+    const day = new Date(base.getTime() + offset * 24 * 60 * 60 * 1000)
     dates.push(formatDateKey(day))
   }
   return dates
@@ -50,11 +61,26 @@ export function formatDateLabel(dateKey: string): string {
   const year = Number(parts[0])
   const month = Number(parts[1])
   const day = Number(parts[2])
-  const date = new Date(year, month - 1, day)
+  // Use midday UTC so Asia/Kolkata (+05:30) stays on the exact calendar date
+  const date = new Date(Date.UTC(year, month - 1, day, 12, 0, 0))
 
   return date.toLocaleDateString('en-IN', {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
+    timeZone: APP_TIMEZONE,
+  })
+}
+
+export function formatDateIST(dateKeyOrIso: string): string {
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(dateKeyOrIso)
+    ? new Date(`${dateKeyOrIso}T12:00:00Z`)
+    : new Date(dateKeyOrIso)
+
+  return date.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: APP_TIMEZONE,
   })
 }

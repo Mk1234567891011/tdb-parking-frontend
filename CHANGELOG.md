@@ -24,7 +24,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **P3 – Safe Submit & Idempotency**:
   - Added `idempotencyKey` support and `idempotencyRecords` persistence in the in-memory mock API (`createBooking`), plus `failAfterBookingCommit` test configuration and `getBookings()` helper so retries return the original booking and deduct capacity only once.
   - Added synchronous double-submit guards (`submitLockRef` / `isSubmittingRef`), disabled submit state while in-flight, per-attempt `idempotencyKey` reuse across retries with preserved form inputs, and fresh keys for new bookings in `BookingForm` and `ParkingBookingFlow`.
-- **Tests**: Added Vitest + React Testing Library suites in `App.test.tsx`, `mockApi.test.ts`, `ParkingBookingFlow.test.tsx`, `ShareableFilters.test.tsx`, and `SafeSubmit.test.tsx`.
+- **P4 – My Bookings & Cancellation**:
+  - Added `/bookings` route (`MyBookingsPage`), `My Bookings` navigation link in `Header`, `MyBookingsView`, and `BookingCard` for searching pilgrim reservations by phone number.
+  - Added `getBookingsByPhone` (`BookingDetails`) and started-window guard (`WINDOW_ALREADY_STARTED`) in `cancelBooking` to release window capacity only for eligible bookings.
+  - Implemented optimistic cancellation with automatic state rollback and clear error reporting on failure, plus disabled cancel state with explanation for already-started windows.
+  - Enforced `Asia/Kolkata` (IST) timezone formatting across all dates and times in `src/utils/formatters.ts`.
+- **Tests**: Added Vitest + React Testing Library suites in `App.test.tsx`, `mockApi.test.ts`, `ParkingBookingFlow.test.tsx`, `ShareableFilters.test.tsx`, `SafeSubmit.test.tsx`, `MyBookingsView.test.tsx`, and `formatters.test.ts`.
 
 ### Changed
 - Replaced starter Vite template (`src/App.tsx`, `src/App.css`, `src/index.css`) with the TDB Pilgrim Parking Portal shell and Tailwind CSS theme tokens.

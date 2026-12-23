@@ -1,6 +1,7 @@
 import { createBrowserRouter } from 'react-router-dom'
 import { MainLayout } from '@/components/layout/MainLayout'
 import { HomePage } from '@/pages/HomePage'
+import { MyBookingsPage } from '@/pages/MyBookingsPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 
 export const appRoutes = [
@@ -11,6 +12,10 @@ export const appRoutes = [
       {
         index: true,
         element: <HomePage />,
+      },
+      {
+        path: 'bookings',
+        element: <MyBookingsPage />,
       },
       {
         path: '*',

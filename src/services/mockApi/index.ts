@@ -4,6 +4,7 @@ export {
   createBooking,
   getBookingById,
   getBookings,
+  getBookingsByPhone,
   getMockApiConfig,
   getParkingGrounds,
   getParkingWindows,
