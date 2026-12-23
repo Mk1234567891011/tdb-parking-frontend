@@ -244,4 +244,120 @@ describe('P1 – Window List and Booking Form', () => {
     // Form preserves user inputs so they can retry
     expect(screen.getByLabelText('Pilgrim Name')).toHaveValue('Ravi Varma')
   })
+
+  it('filters parking grounds by vehicle category and renders digital QR pass with copy action on confirmation', async () => {
+    const user = userEvent.setup()
+    renderBookingFlow()
+
+    await screen.findByRole('button', { name: /Pampa Hilltop Parking/i })
+
+    // Filter by Bus: Pampa Hilltop (no bus support) is hidden, Nilakkal & Erumely remain
+    const filterGroup = screen.getByRole('group', {
+      name: 'Filter parking grounds by vehicle type',
+    })
+    await user.click(within(filterGroup).getByRole('button', { name: 'Bus' }))
+    expect(
+      screen.queryByRole('button', { name: /Pampa Hilltop Parking/i }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /Nilakkal Base Parking/i }),
+    ).toBeInTheDocument()
+
+    // Reset to All Vehicles and complete a quick booking
+    await user.click(
+      within(filterGroup).getByRole('button', { name: 'All Vehicles' }),
+    )
+    await user.click(
+      await screen.findByRole('button', {
+        name: /Afternoon \(12:00 – 18:00\).*Available/i,
+      }),
+    )
+
+    await user.type(screen.getByLabelText('Pilgrim Name'), 'Suresh Menon')
+    await user.type(screen.getByLabelText('Phone Number'), '9876500001')
+    await user.type(
+      screen.getByLabelText('Vehicle 1 Registration Number'),
+      'KL07CD4321',
+    )
+    await user.click(
+      screen.getByRole('button', { name: 'Confirm Parking Booking' }),
+    )
+
+    const confirmation = await screen.findByRole('region', {
+      name: 'Booking confirmation',
+    })
+    expect(
+      within(confirmation).getByRole('img', {
+        name: /Digital gate pass QR for TDB-\d+/i,
+      }),
+    ).toBeInTheDocument()
+    expect(
+      within(confirmation).getByRole('button', { name: 'Copy Reference' }),
+    ).toBeInTheDocument()
+  })
+
+  it('completes booking via 100% mock demo payment modal including simulated failure recovery', async () => {
+    const user = userEvent.setup()
+    renderBookingFlow()
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: /Afternoon \(12:00 – 18:00\).*Available/i,
+      }),
+    )
+
+    await user.type(screen.getByLabelText('Pilgrim Name'), 'Karthik Nair')
+    await user.type(screen.getByLabelText('Phone Number'), '9876543210')
+    await user.type(
+      screen.getByLabelText('Vehicle 1 Registration Number'),
+      'KL01DE1234',
+    )
+
+    await user.click(
+      screen.getByRole('button', { name: 'Pay Online (Demo UPI / Card)' }),
+    )
+
+    const dialog = await screen.findByRole('dialog', {
+      name: 'TDB Simulated Payment Gateway',
+    })
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Simulate Failure' }),
+    )
+    expect(
+      await within(dialog).findByRole('alert'),
+    ).toHaveTextContent(/Simulated payment was declined/i)
+
+    await user.click(within(dialog).getByRole('button', { name: 'Card' }))
+    await user.click(
+      within(dialog).getByRole('button', { name: /Pay ₹150 \(Demo\)/i }),
+    )
+
+    const confirmation = await screen.findByRole('region', {
+      name: 'Booking confirmation',
+    })
+    expect(confirmation).toHaveTextContent(/Demo Payment ID: pay_demo_/i)
+  })
+
+  it('filters parking windows to available-only slots with availability summary', async () => {
+    const user = userEvent.setup()
+    renderBookingFlow()
+
+    // Today (23 Dec at 10:30 AM) has 2 available slots out of 4
+    expect(await screen.findByText('2 of 4 slots available')).toBeInTheDocument()
+
+    const availableOnlyBtn = screen.getByRole('button', {
+      name: 'Available Only',
+    })
+    await user.click(availableOnlyBtn)
+
+    const windowGroup = screen.getByRole('group', {
+      name: 'Parking time windows',
+    })
+    expect(
+      within(windowGroup).queryByRole('button', { name: /Already Started/i }),
+    ).not.toBeInTheDocument()
+    expect(
+      within(windowGroup).getAllByRole('button', { name: /Available/i }),
+    ).toHaveLength(2)
+  })
 })

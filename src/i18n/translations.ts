@@ -26,6 +26,8 @@ export interface TranslationDictionary {
   }
   bookingFlow: {
     progressLabel: string
+    vehicleFilterLabel: string
+    vehicleFilterAll: string
     stepShort1: string
     stepShort2: string
     stepShort3: string
@@ -44,6 +46,9 @@ export interface TranslationDictionary {
     noGrounds: string
     loadingWindows: string
     noWindows: string
+    availableOnlyFilter: string
+    windowsAvailableSummary: (available: number, total: number) => string
+    noAvailableWindows: string
     selectedBadge: string
     totalCapacity: (count: number) => string
     distanceFromTemple: (km: number) => string
@@ -71,6 +76,7 @@ export interface TranslationDictionary {
     vehicleRegPlaceholder: string
     totalFee: string
     confirmButton: string
+    payOnlineDemoButton: string
     retryButton: string
     submittingButton: string
     confirmationBadge: string
@@ -84,6 +90,10 @@ export interface TranslationDictionary {
     updatedAvailability: string
     arrivalInstructions: string
     printPass: string
+    copyReference: string
+    copiedReference: string
+    qrPassCaption: string
+    paymentIdLabel: string
     bookAnother: string
     bookingConfirmedAnnouncement: (ref: string, ground: string) => string
     validation: {
@@ -139,6 +149,23 @@ export interface TranslationDictionary {
     subtitle: string
     returnHome: string
   }
+  paymentModal: {
+    title: string
+    subtitle: string
+    amountLabel: string
+    methodsLabel: string
+    upiTab: string
+    cardTab: string
+    netbankingTab: string
+    upiHint: string
+    cardHint: string
+    netbankingHint: string
+    payButton: (amount: number) => string
+    processing: string
+    simulateFail: string
+    cancel: string
+    failedError: string
+  }
 }
 
 export const translations: Record<Language, TranslationDictionary> = {
@@ -169,6 +196,8 @@ export const translations: Record<Language, TranslationDictionary> = {
     },
     bookingFlow: {
       progressLabel: 'Booking steps',
+      vehicleFilterLabel: 'Filter parking grounds by vehicle type',
+      vehicleFilterAll: 'All Vehicles',
       stepShort1: 'Ground',
       stepShort2: 'Date',
       stepShort3: 'Time Slot',
@@ -188,6 +217,11 @@ export const translations: Record<Language, TranslationDictionary> = {
       noGrounds: 'No parking grounds are currently available.',
       loadingWindows: 'Loading parking windows...',
       noWindows: 'No parking windows found for the selected ground and date.',
+      availableOnlyFilter: 'Available Only',
+      windowsAvailableSummary: (available, total) =>
+        `${available} of ${total} slots available`,
+      noAvailableWindows:
+        'All parking windows for this date are full or already started.',
       selectedBadge: 'Selected',
       totalCapacity: (count) => `Total capacity: ${count} spaces`,
       distanceFromTemple: (km) => `${km} km from temple`,
@@ -217,6 +251,7 @@ export const translations: Record<Language, TranslationDictionary> = {
       vehicleRegPlaceholder: 'e.g. KL-01-AB-1234',
       totalFee: 'Total Fee:',
       confirmButton: 'Confirm Parking Booking',
+      payOnlineDemoButton: 'Pay Online (Demo UPI / Card)',
       retryButton: 'Retry Booking',
       submittingButton: 'Confirming Booking...',
       confirmationBadge: 'Booking Confirmed',
@@ -231,6 +266,10 @@ export const translations: Record<Language, TranslationDictionary> = {
       arrivalInstructions:
         'Please arrive at least 15 minutes before your window start time and present this pass with your vehicle registration.',
       printPass: 'Print / Save Pass',
+      copyReference: 'Copy Reference',
+      copiedReference: 'Copied!',
+      qrPassCaption: 'Present this QR pass at the parking gate',
+      paymentIdLabel: 'Demo Payment ID',
       bookAnother: 'Book Another Slot',
       bookingConfirmedAnnouncement: (ref, ground) =>
         `Booking confirmed. Reference ${ref} at ${ground}.`,
@@ -295,6 +334,24 @@ export const translations: Record<Language, TranslationDictionary> = {
       subtitle: 'The requested route does not exist in this portal.',
       returnHome: 'Return to Home',
     },
+    paymentModal: {
+      title: 'TDB Simulated Payment Gateway',
+      subtitle: '100% Mock Demo Checkout · No real money or credentials used',
+      amountLabel: 'Payable Amount',
+      methodsLabel: 'Select demo payment method',
+      upiTab: 'UPI',
+      cardTab: 'Card',
+      netbankingTab: 'Netbanking',
+      upiHint: 'Instant simulated UPI approval (e.g. GPay / PhonePe / BHIM)',
+      cardHint: 'Simulated RuPay / Visa / Mastercard test authorization',
+      netbankingHint: 'Simulated Kerala / SBI / Federal Bank demo gateway',
+      payButton: (amount) => `Pay ₹${amount} (Demo)`,
+      processing: 'Authorizing Demo Payment...',
+      simulateFail: 'Simulate Failure',
+      cancel: 'Cancel',
+      failedError:
+        'Simulated payment was declined. Please retry or choose another method.',
+    },
   },
   ml: {
     skipToMain: 'പ്രധാന ഉള്ളടക്കത്തിലേക്ക് പോകുക',
@@ -323,6 +380,8 @@ export const translations: Record<Language, TranslationDictionary> = {
     },
     bookingFlow: {
       progressLabel: 'ബുക്കിംഗ് ഘട്ടങ്ങൾ',
+      vehicleFilterLabel: 'വാഹന വിഭാഗം അനുസരിച്ച് തിരയുക',
+      vehicleFilterAll: 'എല്ലാ വാഹനങ്ങളും',
       stepShort1: 'ഗ്രൗണ്ട്',
       stepShort2: 'തീയതി',
       stepShort3: 'സമയം',
@@ -342,6 +401,11 @@ export const translations: Record<Language, TranslationDictionary> = {
       noGrounds: 'നിലവിൽ പാർക്കിംഗ് ഗ്രൗണ്ടുകൾ ലഭ്യമല്ല.',
       loadingWindows: 'പാർക്കിംഗ് സമയങ്ങൾ ലോഡ് ചെയ്യുന്നു...',
       noWindows: 'തിരഞ്ഞെടുത്ത തീയതിയിൽ സമയങ്ങൾ ലഭ്യമല്ല.',
+      availableOnlyFilter: 'ലഭ്യമായവ മാത്രം',
+      windowsAvailableSummary: (available, total) =>
+        `${total}-ൽ ${available} സ്ലോട്ടുകൾ ലഭ്യമാണ്`,
+      noAvailableWindows:
+        'ഈ തീയതിയിലെ എല്ലാ സ്ലോട്ടുകളും നിറഞ്ഞതോ ആരംഭിച്ചതോ ആണ്.',
       selectedBadge: 'തിരഞ്ഞെടുത്തു',
       totalCapacity: (count) => `ആകെ ശേഷി: ${count} സ്ഥലങ്ങൾ`,
       distanceFromTemple: (km) => `ക്ഷേത്രത്തിൽ നിന്ന് ${km} കി.മീ`,
@@ -369,6 +433,7 @@ export const translations: Record<Language, TranslationDictionary> = {
       vehicleRegPlaceholder: 'ഉദാ. KL-01-AB-1234',
       totalFee: 'ആകെ ഫീസ്:',
       confirmButton: 'പാർക്കിംഗ് ബുക്കിംഗ് സ്ഥിരീകരിക്കുക',
+      payOnlineDemoButton: 'ഓൺലൈൻ പേയ്മെന്റ് (ഡെമോ UPI / കാർഡ്)',
       retryButton: 'വീണ്ടും ശ്രമിക്കുക',
       submittingButton: 'ബുക്കിംഗ് സ്ഥിരീകരിക്കുന്നു...',
       confirmationBadge: 'ബുക്കിംഗ് സ്ഥിരീകരിച്ചു',
@@ -383,6 +448,10 @@ export const translations: Record<Language, TranslationDictionary> = {
       arrivalInstructions:
         'പാർക്കിംഗ് സമയം ആരംഭിക്കുന്നതിന് 15 മിനിറ്റ് മുമ്പെങ്കിലും എത്തിച്ചേരുകയും വാഹന രജിസ്ട്രേഷൻ നമ്പർ കാണിക്കുകയും ചെയ്യുക.',
       printPass: 'പാസ് പ്രിന്റ് ചെയ്യുക',
+      copyReference: 'റഫറൻസ് പകർത്തുക',
+      copiedReference: 'പകർത്തി!',
+      qrPassCaption: 'പാർക്കിംഗ് ഗേറ്റിൽ ഈ ക്യുആർ പാസ് കാണിക്കുക',
+      paymentIdLabel: 'ഡെമോ പേയ്മെന്റ് ഐഡി',
       bookAnother: 'മറ്റൊരു സ്ലോട്ട് ബുക്ക് ചെയ്യുക',
       bookingConfirmedAnnouncement: (ref, ground) =>
         `ബുക്കിംഗ് സ്ഥിരീകരിച്ചു. റഫറൻസ് ${ref}, ${ground}.`,
@@ -445,6 +514,23 @@ export const translations: Record<Language, TranslationDictionary> = {
       title: 'പേജ് കണ്ടെത്തിയില്ല',
       subtitle: 'നിങ്ങൾ ആവശ്യപ്പെട്ട പേജ് ഈ പോർട്ടലിൽ ലഭ്യമല്ല.',
       returnHome: 'ഹോം പേജിലേക്ക് മടങ്ങുക',
+    },
+    paymentModal: {
+      title: 'ടിഡിബി ഡെമോ പേയ്മെന്റ് ഗേറ്റ്‌വേ',
+      subtitle: '100% മോക്ക് ഡെമോ · യഥാർത്ഥ പണമോ വിവരങ്ങളോ ഉപയോഗിക്കുന്നില്ല',
+      amountLabel: 'അടയ്ക്കേണ്ട തുക',
+      methodsLabel: 'പേയ്മെന്റ് രീതി തിരഞ്ഞെടുക്കുക',
+      upiTab: 'UPI',
+      cardTab: 'കാർഡ്',
+      netbankingTab: 'നെറ്റ്ബാങ്കിംഗ്',
+      upiHint: 'ഉടൻ ഡെമോ UPI അംഗീകാരം (GPay / PhonePe / BHIM)',
+      cardHint: 'ഡെമോ RuPay / Visa / Mastercard അംഗീകാരം',
+      netbankingHint: 'ഡെമോ ബാങ്ക് ഗേറ്റ്‌വേ അംഗീകാരം',
+      payButton: (amount) => `₹${amount} അടയ്ക്കുക (ഡെമോ)`,
+      processing: 'ഡെമോ പേയ്മെന്റ് പ്രോസസ്സ് ചെയ്യുന്നു...',
+      simulateFail: 'പരാജയം പരീക്ഷിക്കുക',
+      cancel: 'റദ്ദാക്കുക',
+      failedError: 'ഡെമോ പേയ്മെന്റ് പരാജയപ്പെട്ടു. ദയവായി വീണ്ടും ശ്രമിക്കുക.',
     },
   },
 }

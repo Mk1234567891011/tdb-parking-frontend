@@ -12,6 +12,16 @@
   --font-sans: 'Plus Jakarta Sans', 'Noto Sans Malayalam', 'Manjari', 'Nirmala UI', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --animate-fade-in-up: fade-in-up 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-scale-in: scale-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-ken-burns: ken-burns 22s ease-in-out infinite alternate;
+}
+
+@keyframes ken-burns {
+  from {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.07) translate3d(-1%, -1%, 0);
+  }
 }
 
 @keyframes fade-in-up {

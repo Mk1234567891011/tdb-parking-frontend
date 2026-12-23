@@ -5,6 +5,7 @@ import type {
   CreateBookingInput,
   ParkingGround,
   ParkingWindow,
+  PaymentMethod,
   VehicleCategory,
 } from '@/types/parking'
 import {
@@ -12,6 +13,7 @@ import {
   formatTimeRange,
   formatVehicleCategory,
 } from '@/utils/formatters'
+import { MockPaymentModal } from './MockPaymentModal'
 
 interface BookingFormProps {
   ground: ParkingGround
@@ -58,6 +60,7 @@ export function BookingForm({
   const [spacesInput, setSpacesInput] = useState('1')
   const [vehicleNumbers, setVehicleNumbers] = useState<string[]>([''])
   const [errors, setErrors] = useState<FormErrors>({})
+  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false)
 
   const activeCategory = ground.supportedCategories.includes(vehicleCategory)
     ? vehicleCategory
@@ -139,8 +142,10 @@ export function BookingForm({
     )
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  async function submitBookingWithPayment(
+    paymentMethod: PaymentMethod = 'gate',
+    paymentId?: string,
+  ) {
     if (isSubmitting || submitLockRef.current) {
       return
     }
@@ -163,10 +168,27 @@ export function BookingForm({
         vehicleCategory: activeCategory,
         vehicleNumbers: vehiclesToSubmit,
         idempotencyKey,
+        paymentMethod,
+        paymentId,
       })
     } finally {
       submitLockRef.current = false
     }
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    await submitBookingWithPayment('gate')
+  }
+
+  function handleOpenDemoPayment() {
+    if (isSubmitting || submitLockRef.current) {
+      return
+    }
+    if (!validate()) {
+      return
+    }
+    setIsPaymentModalOpen(true)
   }
 
   const estimatedTotal =
@@ -400,18 +422,42 @@ export function BookingForm({
           </span>
         </p>
 
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-tdb-primary px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-tdb-primary-dark disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
-        >
-          {isSubmitting
-            ? t.bookingFlow.submittingButton
-            : submitError
-              ? t.bookingFlow.retryButton
-              : t.bookingFlow.confirmButton}
-        </button>
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+          <button
+            type="button"
+            disabled={isSubmitting}
+            onClick={handleOpenDemoPayment}
+            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg border border-tdb-primary bg-white px-4 py-2.5 text-sm font-semibold text-tdb-primary transition-colors hover:bg-tdb-sage/50 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+          >
+            {t.bookingFlow.payOnlineDemoButton}
+          </button>
+
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-tdb-primary px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-tdb-primary-dark disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+          >
+            {isSubmitting
+              ? t.bookingFlow.submittingButton
+              : submitError
+                ? t.bookingFlow.retryButton
+                : t.bookingFlow.confirmButton}
+          </button>
+        </div>
       </div>
+
+      {isPaymentModalOpen ? (
+        <MockPaymentModal
+          isOpen={isPaymentModalOpen}
+          amountInr={estimatedTotal}
+          groundName={ground.name}
+          onClose={() => setIsPaymentModalOpen(false)}
+          onSuccess={(paymentMethod, paymentId) => {
+            setIsPaymentModalOpen(false)
+            void submitBookingWithPayment(paymentMethod, paymentId)
+          }}
+        />
+      ) : null}
     </form>
   )
 }
