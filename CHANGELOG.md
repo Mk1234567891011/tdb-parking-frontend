@@ -18,7 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **P1 – Window List & Booking Form (`src/features/booking/`)**:
   - Implemented `ParkingBookingFlow`, `GroundSelector`, `DateSelector`, `WindowList`, `BookingForm`, and `BookingConfirmation`.
   - Enforced selection only for valid `available` windows (disabling `full`, `started`, and `closed` windows), multi-space booking with one unique vehicle registration number per space, client-side input/capacity validation, loading/empty/error/retry states, immediate capacity updates, and booking confirmation receipts.
-- **Tests**: Added Vitest + React Testing Library suites in `App.test.tsx`, `mockApi.test.ts`, and `ParkingBookingFlow.test.tsx`.
+- **P2 – Shareable Filters**:
+  - Synchronized selected parking ground and date with URL search parameters (`?ground=<id>&date=<YYYY-MM-DD>`) via `useSearchParams`, supporting shareable links, page refresh persistence, and browser Back/Forward navigation.
+  - Added URL parameter validation with sensible defaults (`replace: true` normalization) and `AbortController` + monotonic request ID protection in `ParkingBookingFlow` and `getParkingWindows` (`AbortSignal` support) to prevent stale API responses from overwriting the latest selection.
+- **Tests**: Added Vitest + React Testing Library suites in `App.test.tsx`, `mockApi.test.ts`, `ParkingBookingFlow.test.tsx`, and `ShareableFilters.test.tsx`.
 
 ### Changed
 - Replaced starter Vite template (`src/App.tsx`, `src/App.css`, `src/index.css`) with the TDB Pilgrim Parking Portal shell and Tailwind CSS theme tokens.

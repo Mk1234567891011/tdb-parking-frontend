@@ -77,12 +77,34 @@ function getRandomLatencyMs(): number {
   return Math.floor(minLatencyMs + random() * (maxLatencyMs - minLatencyMs + 1))
 }
 
-async function simulateNetwork(): Promise<void> {
+function createAbortError(): DOMException {
+  return new DOMException('The operation was aborted.', 'AbortError')
+}
+
+async function simulateNetwork(signal?: AbortSignal): Promise<void> {
+  if (signal?.aborted) {
+    throw createAbortError()
+  }
+
   const delayMs = getRandomLatencyMs()
   if (delayMs > 0) {
-    await new Promise<void>((resolve) => {
-      setTimeout(resolve, delayMs)
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        signal?.removeEventListener('abort', onAbort)
+        resolve()
+      }, delayMs)
+
+      function onAbort() {
+        clearTimeout(timer)
+        reject(createAbortError())
+      }
+
+      signal?.addEventListener('abort', onAbort, { once: true })
     })
+  }
+
+  if (signal?.aborted) {
+    throw createAbortError()
   }
 
   if (currentConfig.random() < currentConfig.failureRate) {
@@ -206,7 +228,7 @@ export async function getParkingGrounds(): Promise<ParkingGround[]> {
 export async function getParkingWindows(
   params: GetWindowsParams = {},
 ): Promise<ParkingWindow[]> {
-  await simulateNetwork()
+  await simulateNetwork(params.signal)
 
   if (params.groundId && !state.grounds.has(params.groundId)) {
     throw new ParkingApiError(

@@ -1,8 +1,17 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { configureMockApi, resetMockApi } from '@/services/mockApi'
 import { ParkingBookingFlow } from './ParkingBookingFlow'
+
+function renderBookingFlow() {
+  return render(
+    <MemoryRouter>
+      <ParkingBookingFlow />
+    </MemoryRouter>,
+  )
+}
 
 // Fixed timestamp: Wednesday, 23 Dec 2026 at 10:30:00 local time
 const FIXED_NOW = new Date(2026, 11, 23, 10, 30, 0, 0).getTime()
@@ -20,7 +29,7 @@ describe('P1 – Window List and Booking Form', () => {
 
   it('books three spaces when ten remain and updates remaining capacity', async () => {
     const user = userEvent.setup()
-    render(<ParkingBookingFlow />)
+    renderBookingFlow()
 
     const pampaButton = await screen.findByRole('button', {
       name: /Pampa Hilltop Parking/i,
@@ -86,7 +95,7 @@ describe('P1 – Window List and Booking Form', () => {
 
   it('prevents booking when requested spaces exceed remaining capacity', async () => {
     const user = userEvent.setup()
-    render(<ParkingBookingFlow />)
+    renderBookingFlow()
 
     await user.click(
       await screen.findByRole('button', { name: /Pampa Hilltop Parking/i }),
@@ -126,7 +135,7 @@ describe('P1 – Window List and Booking Form', () => {
 
   it('disables started, closed, and full windows so they cannot be selected', async () => {
     const user = userEvent.setup()
-    render(<ParkingBookingFlow />)
+    renderBookingFlow()
 
     // Today (23 Dec at 10:30 AM): 00-06 is closed, 06-12 is already started
     const windowGroup = await screen.findByRole('group', {
@@ -158,7 +167,7 @@ describe('P1 – Window List and Booking Form', () => {
 
   it('validates pilgrim name, phone number, and vehicle registration numbers before submission', async () => {
     const user = userEvent.setup()
-    render(<ParkingBookingFlow />)
+    renderBookingFlow()
 
     const availableWindow = await screen.findByRole('button', {
       name: /Afternoon \(12:00 – 18:00\).*Available/i,
@@ -203,7 +212,7 @@ describe('P1 – Window List and Booking Form', () => {
     const user = userEvent.setup()
     configureMockApi({ failureRate: 1 })
 
-    render(<ParkingBookingFlow />)
+    renderBookingFlow()
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent(/Temporary network error/i)
