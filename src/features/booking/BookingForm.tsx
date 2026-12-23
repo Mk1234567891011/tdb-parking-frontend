@@ -1,0 +1,359 @@
+import { useState, type FormEvent } from 'react'
+import { ErrorBanner } from '@/components/ui/ErrorBanner'
+import type {
+  CreateBookingInput,
+  ParkingGround,
+  ParkingWindow,
+  VehicleCategory,
+} from '@/types/parking'
+import { formatTimeRange, formatVehicleCategory } from '@/utils/formatters'
+
+interface BookingFormProps {
+  ground: ParkingGround
+  window: ParkingWindow
+  isSubmitting: boolean
+  submitError: string | null
+  onSubmit: (input: CreateBookingInput) => Promise<void>
+}
+
+interface FormErrors {
+  pilgrimName?: string
+  phoneNumber?: string
+  spacesCount?: string
+  vehicleNumbers?: Record<number, string>
+}
+
+const MAX_RENDERED_VEHICLE_INPUTS = 20
+
+export function BookingForm({
+  ground,
+  window: selectedWindow,
+  isSubmitting,
+  submitError,
+  onSubmit,
+}: BookingFormProps) {
+  const [pilgrimName, setPilgrimName] = useState('')
+  const [phoneNumber, setPhoneNumber] = useState('')
+  const [vehicleCategory, setVehicleCategory] = useState<VehicleCategory>(
+    ground.supportedCategories[0] ?? 'car',
+  )
+  const [spacesInput, setSpacesInput] = useState('1')
+  const [vehicleNumbers, setVehicleNumbers] = useState<string[]>([''])
+  const [errors, setErrors] = useState<FormErrors>({})
+
+  const activeCategory = ground.supportedCategories.includes(vehicleCategory)
+    ? vehicleCategory
+    : (ground.supportedCategories[0] ?? 'car')
+
+  const parsedSpaces = Number.parseInt(spacesInput, 10)
+  const validSpacesCount =
+    Number.isInteger(parsedSpaces) && parsedSpaces > 0 ? parsedSpaces : 0
+  const renderedInputCount = Math.min(
+    Math.max(validSpacesCount, 1),
+    MAX_RENDERED_VEHICLE_INPUTS,
+  )
+
+  function handleSpacesChange(rawValue: string) {
+    setSpacesInput(rawValue)
+    const nextCount = Number.parseInt(rawValue, 10)
+    if (Number.isInteger(nextCount) && nextCount > 0) {
+      const targetLength = Math.min(nextCount, MAX_RENDERED_VEHICLE_INPUTS)
+      setVehicleNumbers((prev) =>
+        Array.from({ length: targetLength }, (_, i) => prev[i] ?? ''),
+      )
+    }
+  }
+
+  function handleVehicleNumberChange(index: number, value: string) {
+    setVehicleNumbers((prev) => {
+      const next = [...prev]
+      next[index] = value
+      return next
+    })
+  }
+
+  function validate(): boolean {
+    const nextErrors: FormErrors = {}
+
+    if (pilgrimName.trim().length < 2) {
+      nextErrors.pilgrimName = 'Pilgrim name must be at least 2 characters.'
+    }
+
+    if (!/^[0-9+\-\s]{10,15}$/.test(phoneNumber.trim())) {
+      nextErrors.phoneNumber = 'Enter a valid 10 to 15 digit phone number.'
+    }
+
+    if (!Number.isInteger(parsedSpaces) || parsedSpaces < 1) {
+      nextErrors.spacesCount = 'Number of spaces must be at least 1.'
+    } else if (parsedSpaces > selectedWindow.availableSlots) {
+      nextErrors.spacesCount = `Only ${selectedWindow.availableSlots} space(s) remaining in this window.`
+    }
+
+    if (parsedSpaces >= 1 && parsedSpaces <= selectedWindow.availableSlots) {
+      const vehicleErrors: Record<number, string> = {}
+      const seen = new Set<string>()
+      const countToCheck = Math.min(parsedSpaces, renderedInputCount)
+
+      for (let i = 0; i < countToCheck; i++) {
+        const reg = (vehicleNumbers[i] ?? '').trim().toUpperCase()
+        if (reg.length < 4) {
+          vehicleErrors[i] =
+            `Enter a valid registration number for Vehicle ${i + 1} (min 4 characters).`
+        } else if (seen.has(reg)) {
+          vehicleErrors[i] =
+            `Vehicle ${i + 1} registration number must be unique.`
+        } else {
+          seen.add(reg)
+        }
+      }
+
+      if (Object.keys(vehicleErrors).length > 0) {
+        nextErrors.vehicleNumbers = vehicleErrors
+      }
+    }
+
+    setErrors(nextErrors)
+    return (
+      !nextErrors.pilgrimName &&
+      !nextErrors.phoneNumber &&
+      !nextErrors.spacesCount &&
+      !nextErrors.vehicleNumbers
+    )
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!validate()) {
+      return
+    }
+
+    const vehiclesToSubmit = Array.from(
+      { length: parsedSpaces },
+      (_, i) => (vehicleNumbers[i] ?? '').trim().toUpperCase(),
+    )
+
+    await onSubmit({
+      groundId: ground.id,
+      windowId: selectedWindow.id,
+      pilgrimName: pilgrimName.trim(),
+      phoneNumber: phoneNumber.trim(),
+      vehicleCategory: activeCategory,
+      vehicleNumbers: vehiclesToSubmit,
+    })
+  }
+
+  const estimatedTotal =
+    validSpacesCount > 0 ? validSpacesCount * selectedWindow.feeInr : 0
+
+  return (
+    <form
+      onSubmit={(e) => {
+        void handleSubmit(e)
+      }}
+      noValidate
+      className="space-y-5 rounded-xl border border-stone-200 bg-white p-5 shadow-xs sm:p-6"
+    >
+      <div className="rounded-lg border border-stone-200 bg-stone-50 p-3.5 text-xs text-stone-700">
+        <p className="font-semibold text-stone-900">
+          Selected Slot: {ground.name}
+        </p>
+        <p className="mt-0.5">
+          {selectedWindow.date} &middot;{' '}
+          {formatTimeRange(selectedWindow.startTime, selectedWindow.endTime)}{' '}
+          &middot;{' '}
+          <span className="font-semibold text-emerald-800">
+            {selectedWindow.availableSlots} spaces remaining
+          </span>
+        </p>
+      </div>
+
+      {submitError ? <ErrorBanner message={submitError} /> : null}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label
+            htmlFor="pilgrim-name"
+            className="block text-sm font-medium text-stone-800"
+          >
+            Pilgrim Name
+          </label>
+          <input
+            id="pilgrim-name"
+            name="pilgrimName"
+            type="text"
+            autoComplete="name"
+            value={pilgrimName}
+            onChange={(e) => setPilgrimName(e.target.value)}
+            aria-invalid={Boolean(errors.pilgrimName)}
+            aria-describedby={
+              errors.pilgrimName ? 'pilgrim-name-error' : undefined
+            }
+            placeholder="e.g. Arjun Nair"
+            className="mt-1.5 block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 shadow-xs focus:border-tdb-maroon focus:outline-none focus:ring-2 focus:ring-tdb-maroon/20"
+          />
+          {errors.pilgrimName ? (
+            <p
+              id="pilgrim-name-error"
+              role="alert"
+              className="mt-1 text-xs font-medium text-rose-700"
+            >
+              {errors.pilgrimName}
+            </p>
+          ) : null}
+        </div>
+
+        <div>
+          <label
+            htmlFor="phone-number"
+            className="block text-sm font-medium text-stone-800"
+          >
+            Phone Number
+          </label>
+          <input
+            id="phone-number"
+            name="phoneNumber"
+            type="tel"
+            autoComplete="tel"
+            value={phoneNumber}
+            onChange={(e) => setPhoneNumber(e.target.value)}
+            aria-invalid={Boolean(errors.phoneNumber)}
+            aria-describedby={
+              errors.phoneNumber ? 'phone-number-error' : undefined
+            }
+            placeholder="e.g. 9876543210"
+            className="mt-1.5 block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 shadow-xs focus:border-tdb-maroon focus:outline-none focus:ring-2 focus:ring-tdb-maroon/20"
+          />
+          {errors.phoneNumber ? (
+            <p
+              id="phone-number-error"
+              role="alert"
+              className="mt-1 text-xs font-medium text-rose-700"
+            >
+              {errors.phoneNumber}
+            </p>
+          ) : null}
+        </div>
+
+        <div>
+          <label
+            htmlFor="vehicle-category"
+            className="block text-sm font-medium text-stone-800"
+          >
+            Vehicle Category
+          </label>
+          <select
+            id="vehicle-category"
+            name="vehicleCategory"
+            value={activeCategory}
+            onChange={(e) =>
+              setVehicleCategory(e.target.value as VehicleCategory)
+            }
+            className="mt-1.5 block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 shadow-xs focus:border-tdb-maroon focus:outline-none focus:ring-2 focus:ring-tdb-maroon/20"
+          >
+            {ground.supportedCategories.map((cat) => (
+              <option key={cat} value={cat}>
+                {formatVehicleCategory(cat)}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label
+            htmlFor="spaces-count"
+            className="block text-sm font-medium text-stone-800"
+          >
+            Number of Spaces
+          </label>
+          <input
+            id="spaces-count"
+            name="spacesCount"
+            type="number"
+            min={1}
+            value={spacesInput}
+            onChange={(e) => handleSpacesChange(e.target.value)}
+            aria-invalid={Boolean(errors.spacesCount)}
+            aria-describedby={
+              errors.spacesCount ? 'spaces-count-error' : undefined
+            }
+            className="mt-1.5 block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 shadow-xs focus:border-tdb-maroon focus:outline-none focus:ring-2 focus:ring-tdb-maroon/20"
+          />
+          {errors.spacesCount ? (
+            <p
+              id="spaces-count-error"
+              role="alert"
+              className="mt-1 text-xs font-medium text-rose-700"
+            >
+              {errors.spacesCount}
+            </p>
+          ) : null}
+        </div>
+      </div>
+
+      <fieldset className="space-y-3 rounded-lg border border-stone-200 p-4">
+        <legend className="px-1 text-sm font-semibold text-stone-800">
+          Vehicle Registration Numbers ({renderedInputCount}{' '}
+          {renderedInputCount === 1 ? 'space' : 'spaces'})
+        </legend>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          {Array.from({ length: renderedInputCount }, (_, index) => {
+            const fieldError = errors.vehicleNumbers?.[index]
+            const inputId = `vehicle-reg-${index}`
+            const errorId = `vehicle-reg-${index}-error`
+
+            return (
+              <div key={inputId}>
+                <label
+                  htmlFor={inputId}
+                  className="block text-xs font-medium text-stone-700"
+                >
+                  Vehicle {index + 1} Registration Number
+                </label>
+                <input
+                  id={inputId}
+                  name={inputId}
+                  type="text"
+                  value={vehicleNumbers[index] ?? ''}
+                  onChange={(e) =>
+                    handleVehicleNumberChange(index, e.target.value)
+                  }
+                  aria-invalid={Boolean(fieldError)}
+                  aria-describedby={fieldError ? errorId : undefined}
+                  placeholder="e.g. KL-01-AB-1234"
+                  className="mt-1 block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm uppercase text-stone-900 shadow-xs focus:border-tdb-maroon focus:outline-none focus:ring-2 focus:ring-tdb-maroon/20"
+                />
+                {fieldError ? (
+                  <p
+                    id={errorId}
+                    role="alert"
+                    className="mt-1 text-xs font-medium text-rose-700"
+                  >
+                    {fieldError}
+                  </p>
+                ) : null}
+              </div>
+            )
+          })}
+        </div>
+      </fieldset>
+
+      <div className="flex flex-col items-start justify-between gap-3 border-t border-stone-200 pt-4 sm:flex-row sm:items-center">
+        <p className="text-sm text-stone-700">
+          Total Fee:{' '}
+          <span className="text-base font-bold text-stone-900">
+            &#8377;{estimatedTotal}
+          </span>
+        </p>
+
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="inline-flex w-full items-center justify-center rounded-lg bg-tdb-maroon px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-tdb-maroon-dark disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+        >
+          {isSubmitting ? 'Confirming Booking...' : 'Confirm Parking Booking'}
+        </button>
+      </div>
+    </form>
+  )
+}
