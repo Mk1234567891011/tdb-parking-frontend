@@ -1,0 +1,41 @@
+name: Changelog Check
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  check-changelog:
+    if: ${{ !contains(github.event.pull_request.labels.*.name, 'skip-changelog') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify CHANGELOG.md was updated
+        shell: bash
+        run: |
+          BASE_REF="${{ github.base_ref }}"
+          git fetch origin "$BASE_REF" --depth=1 || true
+
+          CHANGED_FILES=$(git diff --name-only "origin/${BASE_REF}...HEAD")
+          if ! echo "$CHANGED_FILES" | grep -iq '^changelog\.md$'; then
+            echo "::error::CHANGELOG.md was not updated in this PR."
+            echo "Please add a clear summary of your changes under '## [Unreleased]' in CHANGELOG.md."
+            echo "If this PR does not require a changelog entry (e.g. trivial docs/CI), add the 'skip-changelog' label."
+            exit 1
+          fi
+
+          ADDED_LINES=$(git diff -U0 "origin/${BASE_REF}...HEAD" -- CHANGELOG.md CHANGELOG.MD 2>/dev/null | grep -E '^\+[^+]' | grep -cvE '^\+\s*$' || true)
+          if [ "$ADDED_LINES" -eq 0 ]; then
+            echo "::error::CHANGELOG.md was touched, but no non-empty lines were added."
+            echo "Please document your changes under '## [Unreleased]' in CHANGELOG.md."
+            exit 1
+          fi
+
+          echo "CHANGELOG.md was updated with $ADDED_LINES added line(s)."
